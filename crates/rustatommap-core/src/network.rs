@@ -3,10 +3,12 @@
 //! A-optimal / D-optimal / LOMAP / Radial strategies).
 
 use std::collections::{HashSet, VecDeque};
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
 
 use petgraph::graph::{NodeIndex, UnGraph};
 use petgraph::unionfind::UnionFind;
+#[cfg(feature = "parallel")]
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -182,7 +184,8 @@ pub struct PerturbationNetwork {
     pub metrics: NetworkMetrics,
 }
 
-/// Compute all `N*(N-1)/2` pairwise 3D-aware MCS atom mappings and LOMAP/Kartograf scores in parallel.
+/// Compute all `N*(N-1)/2` pairwise 3D-aware MCS atom mappings and LOMAP/Kartograf scores
+/// (in parallel with Rayon on native targets, or sequentially on WebAssembly).
 pub fn compute_all_pairs(
     molecules: &[Molecule],
     mcs_cfg: &McsConfig,
@@ -196,19 +199,38 @@ pub fn compute_all_pairs(
         }
     }
 
-    pairs
-        .into_par_iter()
-        .map(|(i, j)| {
-            let mapping = map_molecules(&molecules[i], &molecules[j], mcs_cfg);
-            let score = score_mapping(&molecules[i], &molecules[j], &mapping, score_cfg);
-            PairwiseResult {
-                idx_a: i,
-                idx_b: j,
-                mapping,
-                score,
-            }
-        })
-        .collect()
+    #[cfg(feature = "parallel")]
+    {
+        pairs
+            .into_par_iter()
+            .map(|(i, j)| {
+                let mapping = map_molecules(&molecules[i], &molecules[j], mcs_cfg);
+                let score = score_mapping(&molecules[i], &molecules[j], &mapping, score_cfg);
+                PairwiseResult {
+                    idx_a: i,
+                    idx_b: j,
+                    mapping,
+                    score,
+                }
+            })
+            .collect()
+    }
+    #[cfg(not(feature = "parallel"))]
+    {
+        pairs
+            .into_iter()
+            .map(|(i, j)| {
+                let mapping = map_molecules(&molecules[i], &molecules[j], mcs_cfg);
+                let score = score_mapping(&molecules[i], &molecules[j], &mapping, score_cfg);
+                PairwiseResult {
+                    idx_a: i,
+                    idx_b: j,
+                    mapping,
+                    score,
+                }
+            })
+            .collect()
+    }
 }
 
 /// Build an optimal low-variance RBFE perturbation network from a congeneric ligand series.
@@ -225,11 +247,16 @@ pub fn build_perturbation_network(
         ));
     }
 
-    // 1. All-pairs parallel MCS + scoring via Rayon
+    // 1. All-pairs MCS + scoring
+    #[cfg(not(target_arch = "wasm32"))]
     let t_mcs = Instant::now();
     let all_pairs = compute_all_pairs(molecules, mcs_cfg, score_cfg);
+    #[cfg(not(target_arch = "wasm32"))]
     let mcs_elapsed_ms = t_mcs.elapsed().as_secs_f64() * 1000.0;
+    #[cfg(target_arch = "wasm32")]
+    let mcs_elapsed_ms = 0.0;
 
+    #[cfg(not(target_arch = "wasm32"))]
     let t_net = Instant::now();
 
     // Lookup table `(i, j) -> index in all_pairs`
@@ -554,7 +581,10 @@ pub fn build_perturbation_network(
     let min_degree = degrees.iter().copied().min().unwrap_or(0);
     let max_degree = degrees.iter().copied().max().unwrap_or(0);
     let mean_degree = (2 * n_edges) as f64 / n as f64;
+    #[cfg(not(target_arch = "wasm32"))]
     let network_elapsed_ms = t_net.elapsed().as_secs_f64() * 1000.0;
+    #[cfg(target_arch = "wasm32")]
+    let network_elapsed_ms = 0.0;
 
     // Ensure petgraph instance was validated
     debug_assert_eq!(graph.node_count(), n);

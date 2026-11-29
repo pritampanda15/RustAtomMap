@@ -18,5 +18,5 @@ pub use network::{
     build_perturbation_network, compute_all_pairs, LigandNode, NetworkConfig, NetworkMetrics,
     NetworkStrategy, PairwiseResult, PerturbationNetwork, PlannedEdge,
 };
-pub use parser::{load_molecules, load_single_molecule};
+pub use parser::{load_molecules, load_single_molecule, parse_molecules_str};
 pub use scoring::{score_mapping, EdgeScore, ScoringConfig};

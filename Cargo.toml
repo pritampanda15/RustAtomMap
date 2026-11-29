@@ -4,6 +4,9 @@ members = [
     "crates/rustatommap-core",
     "crates/rustatommap-cli",
 ]
+exclude = [
+    "crates/rustatommap-wasm",
+]
 
 [workspace.package]
 version = "0.1.0"

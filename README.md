@@ -42,16 +42,19 @@ Ligands (.sdf / .mol2 / .pdb)
 
 ---
 
-## Interactive Perturbation Network Studio (Apple-HIG UI)
+## Live Online Studio (Zero-Install WebAssembly on GitHub Pages)
 
-Every `rustatommap network --html <path>` run emits a zero-dependency, self-contained **interactive perturbation studio** (with a live pre-generated TYK2 benchmark demo included at [`docs/index.html`](docs/index.html)):
+**[RustAtomMap Studio](https://pritampanda15.github.io/RustAtomMap/)** runs the real Rust 3D-aware McSplit + A-Optimal Perturbation Graph engine **100% client-side in WebAssembly** (`crates/rustatommap-wasm` → `docs/pkg`, 339 KB optimized `.wasm` binary) — **zero uploads, zero server, zero installation**:
 
-- **Interactive Perturbation Graph Canvas**: Drag any ligand node, scroll-zoom & pan, search ligands, switch edge metric badges (`Similarity`, `Dummies`, `Pred. σ`, `λ-Windows`), and toggle between **Light** and **Dark** appearance.
-- **Side-by-Side 2D Core/Dummy Molecular Diff**: Projects all aligned 3D poses onto the series' shared principal plane via exact $3 \times 3$ Jacobi PCA so clicking any edge displays Ligand A and Ligand B in the **same orientation** — with mapped MCS core highlighted in green, element transmutations in blue, vanishing A dummies in red, and appearing B dummies in orange.
-- **Fundamental Thermodynamic Cycle Highlighter**: Click any cycle pill to illuminate that exact closed loop on the network with animated flow.
-- **"Feed into RustFEP" Interactive Pipeline Tab**: Generates edge-specific copy-ready commands (`rustatommap network` → `pmx ligandHybrid` → `rustfep split-itp` → `rustfep run` → `rustfep network`) plus one-click downloads of `rustfep_edges.json`, `rustfep_edges.csv`, `pairs1.dat`, and `network.dot`.
+- **Drag & Drop Your Own Ligands Live**: Drop any multi-ligand `.sdf`, `.mol2`, or individual `.pdb` / `.mol` files directly onto the page (or click **Load TYK2 Sample**).
+- **Real-Time Strategy & Parameter Tuning**: Switch between `A-Optimal (Tr L⁺)`, `D-Optimal`, `LOMAP`, and `Radial`, adjust edge redundancy (`1.0×`–`2.5×`), 3D distance cutoff (`0.8–2.0 Å` or `2D Only`), element policy, ring-integrity, and chirality preservation — and re-solve live in milliseconds.
+- **Interactive Apple-HIG Perturbation Graph**: Drag ligand nodes, scroll-zoom & pan, search ligands, switch edge labels (`Similarity`, `Dummies`, `Pred. σ`, `λ-Windows`), toggle **Light / Dark** mode, and click any **Fundamental Cycle** pill to animate that closed thermodynamic loop.
+- **Side-by-Side 2D Core/Dummy Molecular Diff**: Projects all aligned 3D poses onto the series' shared principal plane via exact $3 \times 3$ Jacobi PCA so clicking any edge displays Ligand A and Ligand B in the **same orientation** — with mapped MCS core in green, element transmutations in blue, vanishing A dummies in red, and appearing B dummies in orange.
+- **One-Click RustFEP Campaign Download**: Click **Download RustFEP Bundle** (`setup_rustfep_campaign.sh`) to materialize every edge's `pmx_mappings/<ligA>__<ligB>/{pairs1.dat, pairs2.dat, score.dat}` plus `rustfep_edges.json` and `rustfep_edges.csv` locally — without even installing Rust.
 
-Open [`docs/index.html`](docs/index.html) locally in any browser (or enable GitHub Pages on `/docs`) to explore the 16-ligand Schrödinger TYK2 perturbation network interactively.
+> **Run locally:** `python3 -m http.server 8080 --directory docs` and open `http://localhost:8080`.  
+> **GitHub Pages:** `.github/workflows/pages.yml` automatically compiles `crates/rustatommap-wasm` and deploys `docs/` on every push to `main` (in GitHub repo **Settings → Pages**, set **Source** to *GitHub Actions* or *Deploy from branch `main` `/docs`*).  
+> **CLI users** running `rustatommap network my_series.sdf --html report.html` also get the exact same Apple-HIG interactive report as a single self-contained file.
 
 ---
 
@@ -163,21 +166,15 @@ cargo build --release
 ```text
 RustAtomMap/
 ├── Cargo.toml
+├── .github/workflows/pages.yml # Automated WASM build & GitHub Pages deployment
 ├── docs/
-│   └── index.html              # Live Apple-HIG Interactive Perturbation Studio (TYK2 demo)
+│   ├── index.html              # Live Apple-HIG Drag-and-Drop WebAssembly Studio
+│   ├── pkg/                    # Compiled rustatommap-wasm WebAssembly bundle (339 KB)
+│   └── samples/tyk2_ligands.sdf
 ├── crates/
-│   ├── rustatommap-core/
-│   │   └── src/
-│   │       ├── mol.rs          # Molecule, Atom, Bond, Element, Ring, 3D geometry helpers
-│   │       ├── perception.rs   # Relevant small rings (GF(2)), Hückel aromaticity, chirality
-│   │       ├── parser/         # SDF (V2000/V3000), MOL2, and PDB parsers
-│   │       ├── mcs.rs          # 3D-aware McSplit MCS + ring-integrity + chirality + H pairing
-│   │       ├── scoring.rs      # LOMAP / Kartograf similarity & predicted edge sigma
-│   │       ├── network.rs      # Rayon all-pairs + petgraph MST + Sherman-Morrison A/D-optimal graph + 2D PCA preview
-│   │       ├── export.rs       # RustFEP JSON/CSV, PMX pairs.dat/score.dat, GraphViz DOT
-│   │       └── report.rs       # Self-contained Apple-HIG interactive HTML5/SVG perturbation studio
-│   └── rustatommap-cli/
-│       └── src/main.rs         # `rustatommap` CLI (`map`, `network`, `matrix`, `inspect`)
+│   ├── rustatommap-core/       # Pure-Rust, WASM-compatible 3D MCS & A-Optimal graph engine
+│   ├── rustatommap-cli/        # Native Rayon-parallel HPC CLI (`rustatommap`)
+│   └── rustatommap-wasm/       # wasm-bindgen crate powering the live GitHub Pages Studio
 └── benchmarks/
     ├── tyk2_ligands.sdf        # 16-ligand Schrödinger JACS TYK2 benchmark series (from RustFEP)
     └── bench_vs_rdkit.py       # Head-to-head benchmark vs Python/RDKit (16, 50, 100 ligands)

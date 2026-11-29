@@ -6,9 +6,13 @@ license.workspace = true
 authors.workspace = true
 description = "Core 3D-aware McSplit MCS atom mapping and optimal RBFE perturbation network library"
 
+[features]
+default = ["parallel"]
+parallel = ["dep:rayon"]
+
 [dependencies]
 thiserror.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-rayon.workspace = true
+rayon = { workspace = true, optional = true }
 petgraph.workspace = true

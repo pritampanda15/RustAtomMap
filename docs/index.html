@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RustAtomMap — RBFE Perturbation Studio</title>
+<style>
+  :root, [data-theme="light"] {
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --surface-2: #fbfbfd;
+    --surface-glass: rgba(255, 255, 255, 0.78);
+    --surface-pill: rgba(0, 0, 0, 0.045);
+    --canvas-bg: radial-gradient(circle at 50% 42%, #ffffff 0%, #f1f3f8 100%);
+    --border: rgba(0, 0, 0, 0.08);
+    --border-strong: rgba(0, 0, 0, 0.14);
+    --text: #1d1d1f;
+    --text-2: #515154;
+    --muted: #86868b;
+    --blue: #0071e3;
+    --blue-soft: rgba(0, 113, 227, 0.10);
+    --green: #248a3d;
+    --green-bright: #34c759;
+    --green-soft: rgba(52, 199, 89, 0.14);
+    --orange: #c96a00;
+    --orange-bright: #ff9f0a;
+    --orange-soft: rgba(255, 159, 10, 0.15);
+    --red: #d70015;
+    --red-bright: #ff3b30;
+    --red-soft: rgba(255, 59, 48, 0.13);
+    --purple: #8944ab;
+    --purple-bright: #af52de;
+    --purple-soft: rgba(175, 82, 222, 0.14);
+    --code-bg: #1c1c1e;
+    --code-text: #f5f5f7;
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
+    --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+    --node-fill: #ffffff;
+    --node-stroke: #1d1d1f;
+  }
+
+  [data-theme="dark"] {
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface-2: #242426;
+    --surface-glass: rgba(28, 28, 30, 0.78);
+    --surface-pill: rgba(255, 255, 255, 0.08);
+    --canvas-bg: radial-gradient(circle at 50% 42%, #1a1b20 0%, #0d0e12 100%);
+    --border: rgba(255, 255, 255, 0.10);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --text: #f5f5f7;
+    --text-2: #d1d1d6;
+    --muted: #8e8e93;
+    --blue: #2997ff;
+    --blue-soft: rgba(41, 151, 255, 0.16);
+    --green: #30d158;
+    --green-bright: #30d158;
+    --green-soft: rgba(48, 209, 88, 0.18);
+    --orange: #ff9f0a;
+    --orange-bright: #ff9f0a;
+    --orange-soft: rgba(255, 159, 10, 0.18);
+    --red: #ff453a;
+    --red-bright: #ff453a;
+    --red-soft: rgba(255, 69, 58, 0.18);
+    --purple: #bf5af2;
+    --purple-bright: #bf5af2;
+    --purple-soft: rgba(191, 90, 242, 0.18);
+    --code-bg: #111113;
+    --code-text: #f5f5f7;
+    --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.50);
+    --node-fill: #2c2c2e;
+    --node-stroke: #f5f5f7;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.48;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+
+  .mono, .num { font-variant-numeric: tabular-nums; }
+  .mono { font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+  /* Sticky Apple frosted-glass navigation bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--surface-glass);
+    backdrop-filter: saturate(180%) blur(22px);
+    -webkit-backdrop-filter: saturate(180%) blur(22px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+  .brand-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: linear-gradient(145deg, #0071e3 0%, #5856d6 100%);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.04em;
+    box-shadow: 0 2px 8px rgba(0, 113, 227, 0.28);
+  }
+  .brand-title {
+    font-size: 1.05rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+  .brand-sub {
+    font-size: 0.74rem;
+    color: var(--muted);
+    margin-top: -1px;
+  }
+
+  /* Apple segmented control */
+  .segmented {
+    display: inline-flex;
+    background: var(--surface-pill);
+    padding: 3px;
+    border-radius: 10px;
+    gap: 2px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 550;
+    padding: 6px 14px;
+    border-radius: 7.5px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.10);
+  }
+  .seg-btn:hover:not(.active) { color: var(--text); }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.81rem;
+    font-weight: 550;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.16s ease;
+    text-decoration: none;
+  }
+  .btn:hover { border-color: var(--border-strong); transform: translateY(-0.5px); }
+  .btn-primary {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+  .btn-primary:hover { filter: brightness(1.06); border-color: var(--blue); }
+  .btn-sm { padding: 5px 11px; font-size: 0.76rem; }
+
+  /* Main Container */
+  .container {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 22px 28px 48px;
+  }
+
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .kpi-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .kpi-val {
+    font-size: 1.48rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    margin-top: 3px;
+  }
+  .kpi-sub {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Views */
+  .view { display: none; }
+  .view.active { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Split Network Workspace */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(380px, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 1120px) { .workspace { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .card-title {
+    font-size: 0.95rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+  }
+  .card-body { padding: 18px; }
+
+  /* Graph Stage */
+  .stage-wrap {
+    position: relative;
+    background: var(--canvas-bg);
+    height: 575px;
+    overflow: hidden;
+    user-select: none;
+  }
+  #net-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+  #net-svg.panning { cursor: grabbing; }
+
+  .hud-top {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+    flex-wrap: wrap;
+  }
+  .hud-group {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface-glass);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 5px 8px;
+    box-shadow: var(--shadow-sm);
+  }
+  .hud-input {
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.80rem;
+    outline: none;
+    width: 155px;
+    padding: 3px 6px;
+  }
+  .hud-select {
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 550;
+    outline: none;
+    cursor: pointer;
+    padding: 3px 4px;
+  }
+  .hud-icon-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .hud-icon-btn:hover { background: var(--surface-pill); }
+
+  .stage-footer {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 0.75rem;
+    color: var(--text-2);
+  }
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  .cycle-strip {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .cycle-pill {
+    flex: 0 0 auto;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-2);
+    font: inherit;
+    font-size: 0.73rem;
+    font-weight: 550;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .cycle-pill:hover { border-color: var(--purple-bright); color: var(--purple); }
+  .cycle-pill.active {
+    background: var(--purple-soft);
+    border-color: var(--purple-bright);
+    color: var(--purple);
+  }
+
+  /* Molecular Diff Viewer inside Inspector */
+  .mol-diff-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .mol-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+    position: relative;
+  }
+  .mol-box-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+    font-size: 0.76rem;
+    font-weight: 600;
+  }
+  .mol-svg {
+    width: 100%;
+    height: 175px;
+    display: block;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.73rem;
+    font-weight: 600;
+  }
+  .pill-green { background: var(--green-soft); color: var(--green); }
+  .pill-orange { background: var(--orange-soft); color: var(--orange); }
+  .pill-red { background: var(--red-soft); color: var(--red); }
+  .pill-blue { background: var(--blue-soft); color: var(--blue); }
+  .pill-purple { background: var(--purple-soft); color: var(--purple); }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .stat-cell {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 8px 11px;
+  }
+  .stat-cell .k { font-size: 0.70rem; color: var(--muted); font-weight: 550; }
+  .stat-cell .v { font-size: 0.90rem; font-weight: 650; margin-top: 1px; }
+
+  .code-block {
+    position: relative;
+    background: var(--code-bg);
+    color: var(--code-text);
+    border-radius: 12px;
+    padding: 13px 15px;
+    font-size: 0.76rem;
+    line-height: 1.55;
+    overflow-x: auto;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .copy-btn {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.10);
+    color: #fff;
+    font: inherit;
+    font-size: 0.71rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+  .copy-btn:hover { background: rgba(255, 255, 255, 0.20); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; max-height: 540px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  th {
+    text-align: left;
+    padding: 11px 14px;
+    font-size: 0.72rem;
+    font-weight: 650;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    cursor: pointer;
+    user-select: none;
+  }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border); }
+  tr.edge-row { transition: background 0.12s ease; cursor: pointer; }
+  tr.edge-row:hover { background: var(--blue-soft); }
+
+  /* RustFEP Pipeline View */
+  .pipeline-hero {
+    background: linear-gradient(135deg, rgba(0, 113, 227, 0.08) 0%, rgba(175, 82, 222, 0.08) 100%);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .stepper {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .step-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--blue);
+    color: #fff;
+    font-size: 0.76rem;
+    font-weight: 700;
+    display: inline-grid;
+    place-items: center;
+    margin-right: 8px;
+  }
+  .step-title { font-size: 0.92rem; font-weight: 650; display: flex; align-items: center; margin-bottom: 6px; }
+  .step-desc { font-size: 0.80rem; color: var(--text-2); margin-bottom: 10px; }
+
+  /* Edge flow animation for highlighted cycle */
+  @keyframes dashFlow { to { stroke-dashoffset: -28; } }
+  .cycle-edge-anim { stroke-dasharray: 8 6; animation: dashFlow 0.9s linear infinite; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon">AM</div>
+    <div>
+      <div class="brand-title">RustAtomMap</div>
+      <div class="brand-sub">3D-Aware McSplit Studio &middot; Built for RustFEP</div>
+    </div>
+  </div>
+
+  <nav class="segmented" role="tablist" aria-label="Workspace views">
+    <button class="seg-btn active" data-view="network" onclick="switchView('network')">Network Explorer</button>
+    <button class="seg-btn" data-view="table" onclick="switchView('table')">Edges &amp; Cycles</button>
+    <button class="seg-btn" data-view="rustfep" onclick="switchView('rustfep')">Feed into RustFEP</button>
+  </nav>
+
+  <div class="top-actions">
+    <div class="segmented" aria-label="Appearance">
+      <button class="seg-btn active" id="theme-light" onclick="setTheme('light')">Light</button>
+      <button class="seg-btn" id="theme-dark" onclick="setTheme('dark')">Dark</button>
+    </div>
+    <button class="btn btn-primary" onclick="downloadRustFepEdgesJson()">Export RustFEP JSON</button>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Apple-clean KPI strip -->
+  <section class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Congeneric Series</div>
+      <div class="kpi-val num">16 <span style="font-size:0.88rem;font-weight:500;color:var(--muted);">ligands</span></div>
+      <div class="kpi-sub num">120 all-pairs 3D MCS evaluated</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Perturbation Graph</div>
+      <div class="kpi-val num">24 <span style="font-size:0.88rem;font-weight:500;color:var(--muted);">edges</span></div>
+      <div class="kpi-sub num">9 closed cycles &middot; 0 bridges &middot; AOptimal</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">A-Optimal Precision</div>
+      <div class="kpi-val num">0.294 <span style="font-size:0.82rem;font-weight:500;color:var(--muted);">kcal/mol</span></div>
+      <div class="kpi-sub num">RMS ligand &sigma; &middot; max 0.489 kcal/mol</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Core Similarity</div>
+      <div class="kpi-val num">0.637</div>
+      <div class="kpi-sub num">Min 0.352 &middot; avg 4.2 heavy dummies</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">3D Safety Guards</div>
+      <div class="kpi-val num">0.116 <span style="font-size:0.85rem;font-weight:500;color:var(--muted);">&Aring;</span></div>
+      <div class="kpi-sub num">0 ring breaks &middot; 0 chiral flips &middot; 0 &Delta;Q</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Solve Time</div>
+      <div class="kpi-val num">8.85 <span style="font-size:0.85rem;font-weight:500;color:var(--muted);">ms</span></div>
+      <div class="kpi-sub num">MCS 8.66 ms + Graph 0.19 ms</div>
+    </div>
+  </section>
+
+  <!-- VIEW 1: NETWORK EXPLORER -->
+  <section id="view-network" class="view active">
+    <div class="workspace">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Interactive Perturbation Network</div>
+            <div style="font-size:0.75rem;color:var(--muted);">Drag nodes &middot; Scroll to zoom &middot; Click any edge for 2D core/dummy diff &amp; RustFEP commands</div>
+          </div>
+          <span class="pill pill-blue num">deg 2–6 &middot; diam 4</span>
+        </div>
+
+        <div class="stage-wrap" id="stage-wrap">
+          <div class="hud-top">
+            <div class="hud-group">
+              <input id="node-search" class="hud-input" type="search" placeholder="Find ligand…" oninput="renderGraph()" />
+              <select id="edge-label-mode" class="hud-select" onchange="renderGraph()">
+                <option value="sim">Labels: Similarity</option>
+                <option value="dum">Labels: Dummies</option>
+                <option value="sig">Labels: Pred. σ</option>
+                <option value="win">Labels: λ-Windows</option>
+                <option value="none">Labels: Off</option>
+              </select>
+            </div>
+            <div class="hud-group">
+              <button class="hud-icon-btn" title="Zoom out" onclick="zoomBy(0.84)">&minus;</button>
+              <button class="hud-icon-btn" title="Fit view" onclick="resetView()" style="width:auto;padding:0 8px;font-size:0.75rem;">Fit</button>
+              <button class="hud-icon-btn" title="Zoom in" onclick="zoomBy(1.18)">+</button>
+            </div>
+          </div>
+          <svg id="net-svg" viewBox="0 0 920 580"></svg>
+        </div>
+
+        <div class="stage-footer">
+          <div class="legend">
+            <span><i class="dot" style="background:var(--green-bright)"></i>High (&ge; 0.70)</span>
+            <span><i class="dot" style="background:var(--orange-bright)"></i>Moderate (0.45–0.70)</span>
+            <span><i class="dot" style="background:var(--red-bright)"></i>Hard (&lt; 0.45)</span>
+            <span><i class="dot" style="background:var(--purple-bright)"></i>Selected Cycle</span>
+            <span style="color:var(--muted);">Solid = MST &middot; Dashed = Cycle Closure</span>
+          </div>
+          <div class="cycle-strip" id="cycle-strip"></div>
+        </div>
+      </div>
+
+      <!-- Inspector Sheet -->
+      <aside class="card" id="inspector-card">
+        <div class="card-header">
+          <div class="card-title" id="insp-title">Edge Mapping Inspector</div>
+          <div id="insp-badges" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+        </div>
+        <div class="card-body" id="inspector-body"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- VIEW 2: EDGES & CYCLES TABLE -->
+  <section id="view-table" class="view">
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Planned Perturbation Edges (24)</div>
+          <div style="font-size:0.75rem;color:var(--muted);">Click any edge to inspect its 2D core/dummy atom mapping on the graph</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input id="table-filter" class="btn btn-sm" style="width:200px;cursor:text;" placeholder="Filter ligands or role…" oninput="renderTable()" />
+          <button class="btn btn-sm" onclick="downloadRustFepEdgesCsv()">Download CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="sortEdges('ligand_a')">Ligand A</th>
+              <th onclick="sortEdges('ligand_b')">Ligand B</th>
+              <th onclick="sortEdges('role')">Role</th>
+              <th onclick="sortEdges('similarity')">Similarity</th>
+              <th onclick="sortEdges('sigma')">Pred. &sigma; (kcal/mol)</th>
+              <th onclick="sortEdges('core')">Core (Heavy + H)</th>
+              <th onclick="sortEdges('dummies')">Heavy Dummies</th>
+              <th onclick="sortEdges('rmsd')">3D RMSD (&Aring;)</th>
+              <th onclick="sortEdges('windows')">Rec. &lambda;-Win</th>
+            </tr>
+          </thead>
+          <tbody id="edge-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Fundamental Thermodynamic Cycle Basis (9 Closed Loops)</div>
+        <span style="font-size:0.75rem;color:var(--muted);">Click any cycle to highlight it interactively on the perturbation network</span>
+      </div>
+      <div class="card-body" id="cycles-grid" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: FEED INTO RUSTFEP -->
+  <section id="view-rustfep" class="view">
+    <div class="pipeline-hero">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+          <span class="pill pill-blue">Direct RustFEP Integration</span>
+          <span class="pill pill-green">Zero Python/RDKit Bottleneck</span>
+        </div>
+        <h2 style="font-size:1.30rem;font-weight:700;letter-spacing:-0.02em;">Feed This Network Directly Into RustFEP</h2>
+        <p style="font-size:0.86rem;color:var(--text-2);max-width:740px;margin-top:4px;">
+          RustAtomMap emits exact 1-based PMX <span class="mono">pairs1.dat</span> mappings (replacing slow <span class="mono">pmx atomMapping</span>) and
+          schema-matched <span class="mono">rustfep_edges.json</span> manifests consumed directly by
+          <a href="https://github.com/pritampanda15/RustFEP" target="_blank" style="color:var(--blue);font-weight:600;text-decoration:none;">RustFEP</a>&rsquo;s
+          <span class="mono">split-itp</span>, closed-loop <span class="mono">run</span>, and Weighted MLE <span class="mono">network</span> solver.
+        </p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="downloadRustFepEdgesJson()">Download rustfep_edges.json</button>
+        <button class="btn" onclick="downloadRustFepEdgesCsv()">Download CSV</button>
+        <button class="btn" onclick="downloadDot()">Download .dot</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-header">
+        <div class="card-title">Interactive Edge Command Generator</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:0.78rem;color:var(--muted);">Target Edge:</span>
+          <select id="rustfep-edge-select" class="btn btn-sm" onchange="selectEdgeFromPipeline(this.value)"></select>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="stepper" id="rustfep-stepper"></div>
+        <div style="margin-top:6px;">
+          <div style="font-size:0.82rem;font-weight:650;margin-bottom:8px;">Drop-In <span class="mono">rustfep_edges.json</span> Preview (Compatible with <span class="mono">rustfep network</span>)</div>
+          <div class="code-block mono" id="rustfep-json-preview"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const NET = {"strategy":"a_optimal","ligands":[{"idx":0,"name":"jmc_23","formula":"C16H12Cl2FN3O2","n_atoms":36,"n_heavy_atoms":24,"n_rings":3,"net_charge":0,"degree":2,"predicted_mle_sigma_kcal":0.24446438160863013,"exp_dg_kcal":-11.7,"layout_xy":[0.8495326981456375,0.5726631377876924],"structure_2d":{"atoms":[{"idx":0,"elem":"C","xy":[0.2231,0.4923]},{"idx":1,"elem":"C","xy":[0.1687,0.5042]},{"idx":2,"elem":"C","xy":[0.102,0.4474]},{"idx":3,"elem":"C","xy":[0.4438,0.592]},{"idx":4,"elem":"C","xy":[0.2894,0.5585]},{"idx":5,"elem":"C","xy":[0.4416,0.6807]},{"idx":6,"elem":"C","xy":[0.5183,0.7268]},{"idx":7,"elem":"C","xy":[0.2107,0.4204]},{"idx":8,"elem":"C","xy":[0.09,0.3772]},{"idx":9,"elem":"C","xy":[0.144,0.3637]},{"idx":10,"elem":"Cl","xy":[0.187,0.5888]},{"idx":11,"elem":"O","xy":[0.2655,0.6307]},{"idx":12,"elem":"N","xy":[0.3722,0.5383]},{"idx":13,"elem":"N","xy":[0.5924,0.6871]},{"idx":14,"elem":"C","xy":[0.598,0.6033]},{"idx":15,"elem":"C","xy":[0.5229,0.5542]},{"idx":16,"elem":"N","xy":[0.6798,0.5686]},{"idx":17,"elem":"C","xy":[0.7044,0.4854]},{"idx":18,"elem":"O","xy":[0.6566,0.4256]},{"idx":19,"elem":"C","xy":[0.7977,0.4666]},{"idx":20,"elem":"C","xy":[0.8139,0.3793]},{"idx":21,"elem":"C","xy":[0.8473,0.3958]},{"idx":22,"elem":"Cl","xy":[0.2783,0.3981]},{"idx":35,"elem":"F","xy":[0.8106,0.3524]}],"bonds":[{"u":0,"v":1,"order":4},{"u":0,"v":4,"order":1},{"u":0,"v":7,"order":4},{"u":1,"v":2,"order":4},{"u":1,"v":10,"order":1},{"u":2,"v":8,"order":4},{"u":3,"v":5,"order":4},{"u":3,"v":12,"order":1},{"u":3,"v":15,"order":4},{"u":4,"v":11,"order":2},{"u":4,"v":12,"order":1},{"u":5,"v":6,"order":4},{"u":6,"v":13,"order":4},{"u":7,"v":9,"order":4},{"u":7,"v":22,"order":1},{"u":8,"v":9,"order":4},{"u":13,"v":14,"order":4},{"u":14,"v":15,"order":4},{"u":14,"v":16,"order":1},{"u":16,"v":17,"order":1},{"u":17,"v":18,"order":2},{"u":17,"v":19,"order":1},{"u":19,"v":20,"order":1},{"u":19,"v":21,"order":1},{"u":20,"v":21,"order":1},{"u":21,"v":35,"order":1}]}},{"idx":1,"name":"ejm_47","formula":"C17H15Cl2N3O2","n_atoms":39,"n_heavy_atoms":24,"n_rings":3,"net_charge":0,"degree":3,"predicted_mle_sigma_kcal":0.3664439307591914,"exp_dg_kcal":-9.7,"layout_xy":[0.470233374218467,0.17933411406857652],"structure_2d":{"atoms":[{"idx":0,"elem":"C","xy":[0.2231,0.4923]},{"idx":1,"elem":"C","xy":[0.1687,0.5042]},{"idx":2,"elem":"C","xy":[0.102,0.4474]},{"idx":3,"elem":"C","xy":[0.4438,0.592]},{"idx":4,"elem":"C","xy":[0.2894,0.5585]},{"idx":5,"elem":"C","xy":[0.4416,0.6807]},{"idx":6,"elem":"C","xy":[0.5183,0.7268]},{"idx":7,"elem":"C","xy":[0.2107,0.4204]},{"idx":8,"elem":"C","xy":[0.09,0.3772]},{"idx":9,"elem":"C","xy":[0.144,0.3637]},{"idx":10,"elem":"Cl","xy":[0.187,0.5888]},{"idx":11,"elem":"O","xy":[0.2655,0.6307]},{"idx":12,"elem":"N","xy":[0.3722,0.5383]},{"idx":13,"elem":"N","xy":[0.5924,0.6871]},{"idx":14,"elem":"C","xy":[0.598,0.6033]},{"idx":15,"elem":"C","xy":[0.5229,0.5542]},{"idx":16,"elem":"N","xy":[0.6805,0.5654]},{"idx":17,"elem":"C","xy":[0.7024,0.4805]},{"idx":18,"elem":"O","xy":[0.6501,0.4211]},{"idx":19,"elem":"Cl","xy":[0.2783,0.3981]},{"idx":29,"elem":"C","xy":[0.799,0.4557]},{"idx":30,"elem":"C","xy":[0.8251,0.389]},{"idx":31,"elem":"C","xy":[0.882,0.3457]},{"idx":32,"elem":"C","xy":[0.8209,0.3831]}],"bonds":[{"u":0,"v":1,"order":4},{"u":0,"v":4,"order":1},{"u":0,"v":7,"order":4},{"u":1,"v":2,"order":4},{"u":1,"v":10,"order":1},{"u":2,"v":8,"order":4},{"u":3,"v":5,"order":4},{"u":3,"v":12,"order":1},{"u":3,"v":15,"order":4},{"u":4,"v":11,"order":2},{"u":4,"v":12,"order":1},{"u":5,"v":6,"order":4},{"u":6,"v":13,"order":4},{"u":7,"v":9,"order":4},{"u":7,"v":19,"order":1},{"u":8,"v":9,"order":4},{"u":13,"v":14,"order":4},{"u":14,"v":15,"order":4},{"u":14,"v":16,"order":1},{"u":16,"v":17,"order":1},{"u":17,"v":18,"order":2},{"u":17,"v":29,"order":1},{"u":29,"v":30,"order":1},{"u":29,"v":32,"order":1},{"u":30,"v":31,"order":1},{"u":31,"v":32,"order":1}]}},{"idx":2,"name":"ejm_49","formula":"C19H13Cl2N3O2","n_atoms":39,"n_heavy_atoms":26,"n_rings":3,"net_charge":0,"degree":3,"predicted_mle_sigma_kcal":0.441116114198633,"exp_dg_kcal":-7.75,"layout_xy":[0.2805848565557485,0.442468262499235],"structure_2d":{"atoms":[{"idx":0,"elem":"C","xy":[0.2231,0.4923]},{"idx":1,"elem":"C","xy":[0.1687,0.5042]},{"idx":2,"elem":"C","xy":[0.102,0.4474]},{"idx":3,"elem":"C","xy":[0.4438,0.592]},{"idx":4,"elem":"C","xy":[0.2894,0.5585]},{"idx":5,"elem":"C","xy":[0.4416,0.6807]},{"idx":6,"elem":"C","xy":[0.5183,0.7268]},{"idx":7,"elem":"C","xy":[0.2107,0.4204]},{"idx":8,"elem":"C","xy":[0.09,0.3772]},{"idx":9,"elem":"C","xy":[0.144,0.3637]},{"idx":10,"elem":"Cl","xy":[0.187,0.5888]},{"idx":11,"elem":"O","xy":[0.2655,0.6307]},{"idx":12,"elem":"N","xy":[0.3722,0.5383]},{"idx":13,"elem":"N","xy":[0.5924,0.6871]},{"idx":14,"elem":"C","xy":[0.598,0.6033]},{"idx":15,"elem":"C","xy":[0.5229,0.5542]},{"idx":16,"elem":"N","xy":[0.6771,0.5577]},{"idx":17,"elem":"C","xy":[0.6864,0.4707]},{"idx":18,"elem":"O","xy":[0.6321,0.4282]},{"idx":19,"elem":"Cl","xy":[0.2783,0.3981]},{"idx":28,"elem":"C","xy":[0.8909,0.3001]},{"idx":29,"elem":"C","xy":[0.91,0.3839]},{"idx":30,"elem":"C","xy":[0.8443,0.4425]},{"idx":31,"elem":"C","xy":[0.759,0.4159]},{"idx":32,"elem":"C","xy":[0.7409,0.3304]},{"idx":33,"elem":"C","xy":[0.806,0.2732]}],"bonds":[{"u":0,"v":1,"order":4},{"u":0,"v":4,"order":1},{"u":0,"v":7,"order":4},{"u":1,"v":2,"order":4},{"u":1,"v":10,"order":1},{"u":2,"v":8,"order":4},{"u":3,"v":5,"order":4},{"u":3,"v":12,"order":1},{"u":3,"v":15,"order":4},{"u":4,"v":11,"order":2},{"u":4,"v":12,"order":1},{"u":5,"v":6,"order":4},{"u":6,"v":13,"order":4},{"u":7,"v":9,"order":4},{"u":7,"v":19,"order":1},{"u":8,"v":9,"order":4},{"u":13,"v":14,"order":4},{"u":14,"v":15,"order":4},{"u":14,"v":16,"order":1},{"u":16,"v":17,"order":1},{"u":17,"v":18,"order":2},{"u":17,"v":31,"order":1},{"u":28,"v":29,"order":4},{"u":28,"v":33,"order":4},{"u":29,"v":30,"order":4},{"u":30,"v":31,"order":4},{"u":31,"v":32,"order":4},{"u":32,"v":33,"order":4}]}},{"idx":3,"name":"ejm_31","formula":"C14H11Cl2N3O2","n_atoms":32,"n_heavy_atoms":21,"n_rings":2,"net_charge":0,"degree":6,"predicted_mle_sigma_kcal":0.16545709411066445,"exp_dg_kcal":-9.54,"layout_xy":[0.43559189323184166,0.3355429894823767],"structure_2d":{"atoms":[{"idx":0,"elem":"C","xy":[0.2231,0.4923]},{"idx":1,"elem":"C","xy":[0.1687,0.5042]},{"idx":2,"elem":"C","xy":[0.102,0.4474]},{"idx":3,"elem":"C","xy":[0.4438,0.592]},{"idx":4,"elem":"C","xy":[0.2894,0.5585]},{"idx":5,"elem":"C","xy":[0.4416,0.6807]},{"idx":6,"elem":"C","xy":[0.5183,0.7268]},{"idx":7,"elem":"C","xy":[0.2107,0.4204]},{"idx":8,"elem":"C","xy":[0.09,0.3772]},{"idx":9,"elem":"C","xy":[0.144,0.3637]},{"idx":10,"elem":"Cl","xy":[0.187,0.5888]},{"idx":11,"elem":"O","xy":[0.2655,0.6307]},{"idx":12,"elem":"N","xy":[0.3722,0.5383]},{"idx":13,"elem":"N","xy":[0.5924,0.6871]},{"idx":14,"elem":"C","xy":[0.598,0.6033]},{"idx":15,"elem":"C","xy":[0.5229,0.5542]},{"idx":16,"elem":"N","xy":[0.6801,0.5708]},{"idx":17,"elem":"C","xy":[0.7071,0.4886]},{"idx":18,"elem":"O","xy":[0.6621,0.4257]},{"idx":19,"elem":"C","xy":[0.8008,0.4735]},{"idx":20,"elem":"Cl","xy":[0.2783,0.3981]}],"bonds":[{"u":0,"v":1,"order":4},{"u":0,"v":4,"order":1},{"u":0,"v":7,"order":4},{"u":1,"v":2,"order":4},{"u":1,"v":10,"order":1},{"u":2,"v":8,"order":4},{"u":3,"v":5,"order":4},{"u":3,"v":12,"order":1},{"u":3,"v":15,"order":4},{"u":4,"v":11,"order":2},{"u":4,"v":12,"order":1},{"u":5,"v":6,"order":4},{"u":6,"v":13,"order":4},{"u":7,"v":9,"order":4},{"u":7,"v":20,"order":1},{"u":8,"v":9,"order":4},{"u":13,"v":14,"order":4},{"u":14,"v":15,"order":4},{"u":14,"v":16,"order":1},{"u":16,"v":17,"order":1},{"u":17,"v":18,"order":2},{"u":17,"v":19,"order":1}]}},{"idx":4,"name":"ejm_45","formula":"C17H15Cl2N3O2","n_atoms":39,"n_heavy_atoms":24,"n_rings":3,"net_charge":0,"degree":2,"predicted_mle_sigma_kcal":0.3629438790084337,"exp_dg_kcal":-9.56,"layout_xy":[0.6102658256786297,0.1590394176194871],"structure_2d":{"atoms":[{"idx":0,"elem":"C","xy":[0.2231,0.4923]},{"idx":1,"elem":"C","xy":[0.1687,0.5042]},{"idx":2,"elem":"C","xy":[0.102,0.4474]},{"idx":3,"elem":"C","xy":[0.4438,0.592]},{"idx":4,"elem":"C","xy":[0.2894,0.5585]},{"idx":5,"elem":"C","xy":[0.4416,0.6807]},{"idx":6,"elem":"C","xy":[0.5183,0.7268]},{"idx":7,"elem":"C","xy":[0.2107,0.4204]},{"idx":8,"elem":"C","xy":[0.09,0.3772]},{"idx":9,"elem":"C","xy":[0.144,0.3637]},{"idx":10,"elem":"Cl","xy":[0.187,0.5888]},{"idx":11,"elem":"O","xy":[0.2655,0.6307]},{"idx":12,"elem":"N","xy":[0.3722,0.5383]},{"idx":13,"elem":"N","xy":[0.5924,0.6871]},{"idx":14,"elem":"C","xy":[0.598,0.6033]},{"idx":15,"elem":"C","xy":[0.5229,0.5542]},{"idx":16,"elem":"N","xy":[0.6796,0.569]},{"idx":17,"elem":"C","xy":[0.7043,0.4857]},{"idx":18,"elem":"O","xy":[0.6579,0.4266]},{"idx":19,"elem":"C","xy":[0.7952,0.4647]},{"idx":20,"elem":"Cl","xy":[0.2783,0.3981]},{"idx":32,"elem":"C","xy":[0.8154,0.3679]},{"idx":33,"elem":"C","xy":[0.8396,0.3165]},{"idx":34,"elem":"C","xy":[0.9072,0.3386]}],"bonds":[{"u":0,"v":1,"order":4},{"u":0,"v":4,"order":1},{"u":0,"v":7,"order":4},{"u":1,"v":2,"order":4},{"u":1,"v":10,"order":1},{"u":2,"v":8,"order":4},{"u":3,"v":5,"order":4},{"u":3,"v":12,"order":1},{"u":3,"v":15,"order":4},{"u":4,"v":11,"order":2},{"u":4,"v":12,"order":1},{"u":5,"v":6,"order":4},{"u":6,"v":13,"order":4},{"u":7,"v":9,"order":4},{"u":7,"v":20,"order":1},{"u":8,"v":9,"order":4},{"u":13,"v":14,"order":4},{"u":14,"v":15,"order":4},{"u":14,"v":16,"order":1},{"u":16,"v":17,"order":1},{"u":17,"v":18,"order":2},{"u":17,"v":19,"order":1},{"u":19,"v":32,"order":1},{"u":32,"v":33,"order":1},{"u":32,"v":34,"order":1},{"u":33,"v":34,"order":1}]}},{"idx":5,"name":"ejm_44","formula":"C17H17Cl2N3O2","n_atoms":41,"n_heavy_atoms":24,"n_rings":2,"net_charge":0,"degree":2,"predicted_mle_sigma_kcal":0.3258762168971258,"exp_dg_kcal":-7.42,"layout_xy":[0.5421047141325599,0.9],"structure_2d":{"atoms":[{"idx":0,"elem":"C","xy":[0.2231,0.4923]},{"idx":1,"elem":"C","xy":[0.1687,0.5042]},{"idx":2,"elem":"C","xy":[0.102,0.4474]},{"idx":3,"elem":"C","xy":[0.4438,0.592]},{"idx":4,"elem":"C","xy":[0.2894,0.5585]},{"idx":5,"elem":"C","xy":[0.4416,0.6807]},{"idx":6,"elem":"C","xy":[0.5183,0.7268]},{"idx":7,"elem":"C","xy":[0.2107,0.4204]},{"idx":8,"elem":"C","xy":[0.09,0.3772]},{"idx":9,"elem":"C","xy":[0.144,0.3637]},{"idx":10,"elem":"Cl","xy":[0.187,0.5888]},{"idx":11,"elem":"O","xy":[0.2655,0.6307]},{"idx":12,"elem":"N","xy":[0.3722,0.5383]},{"idx":13,"elem":"N","xy":[0.5924,0.6871]},{"idx":14,"elem":"C","xy":[0.598,0.6033]},{"idx":15,"elem":"C","xy":[0.5229,0.5542]},{"idx":16,"elem":"N","xy":[0.6769,0.5539]},{"idx":17,"elem":"C","xy":[0.6859,0.4657]},{"idx":18,"elem":"O","xy":[0.6263,0.4208]},{"idx":19,"elem":"C","xy":[0.769,0.4105]},{"idx":20,"elem":"Cl","xy":[0.2783,0.3981]},{"idx":29,"elem":"C","xy":[0.8364,0.4634]},{"idx":33,"elem":"C","xy":[0.7494,0.3302]},{"idx":37,"elem":"C","xy":[0.8113,0.3711]}],"bonds":[{"u":0,"v":1,"order":4},{"u":0,"v":4,"order":1},{"u":0,"v":7,"order":4},{"u":1,"v":2,"order":4},{"u":1,"v":10,"order":1},{"u":2,"v":8,"order":4},{"u":3,"v":5,"order":4},{"u":3,"v":12,"order":1},{"u":3,"v":15,"order":4},{"u":4,"v":11,"order":2},{"u":4,"v":12,"order":1},{"u":5,"v":6,"order":4},{"u":6,"v":13,"order":4},{"u":7,"v":9,"order":4},{"u":7,"v":20,"order":1},{"u":8,"v":9,"order":4},{"u":13,"v":14,"order":4},{"u":14,"v":15,"order":4},{"u":14,"v":16,"order":1},{"u":16,"v":17,"order":1},{"u":17,"v":18,"order":2},{"u":17,"v":19,"order":1},{"u":19,"v":29,"order":1},{"u":19,"v":33,"order":1},{"u":19,"v":37,"order":1}]}},{"idx":6,"name":"ejm_43","formula":"C16H15Cl2N3O2","n_atoms":38,"n_heavy_atoms":23,"n_rings":2,"net_charge":0,"degree":2,"predicted_mle_sigma_kcal":0.2189254122121913,"exp_dg_kcal":-8.26,"layout_xy":[0.3694732496637997,0.8360190125624003],"structure_2d":{"atoms":[{"idx":0,"elem":"C","xy":[0.2231,0.4923]},{"idx":1,"elem":"C","xy":[0.1687,0.5042]},{"idx":2,"elem":"C","xy":[0.102,0.4474]},{"idx":3,"elem":"C","xy":[0.4438,0.592]},{"idx":4,"elem":"C","xy":[0.2894,0.5585]},{"idx":5,"elem":"C","xy":[0.4416,0.6807]},{"idx":6,"elem":"C","xy":[0.5183,0.7268]},{"idx":7,"elem":"C","xy":[0.2107,0.4204]},{"idx":8,"elem":"C","xy":[0.09,0.3772]},{"idx":9,"elem":"C","xy":[0.144,0.3637]},{"idx":10,"elem":"Cl","xy":[0.187,0.5888]},{"idx":11,"elem":"O","xy":[0.2655,0.6307]},{"idx":12,"elem":"N","xy":[0.3722,0.5383]},{"idx":13,"elem":"N","xy":[0.5924,0.6871]},{"idx":14,"elem":"C","xy":[0.598,0.6033]},{"idx":15,"elem":"C","xy":[0.5229,0.5542]},{"idx":16,"elem":"N","xy":[0.6809,0.563]},{"idx":17,"elem":"C","xy":[0.7017,0.477]},{"idx":18,"elem":"O","xy":[0.6478,0.4191]},{"idx":19,"elem":"C","xy":[0.7975,0.4457]},{"idx":20,"elem":"Cl","xy":[0.2783,0.3981]},{"idx":30,"elem":"C","xy":[0.8203,0.3859]},{"idx":34,"elem":"C","xy":[0.8223,0.3914]}],"bonds":[{"u":0,"v":1,"order":4},{"u":0,"v":4,"order":1},{"u":0,"v":7,"order":4},{"u":1,"v":2,"order":4},{"u":1,"v":10,"order":1},{"u":2,"v":8,"order":4},{"u":3,"v":5,"order":4},{"u":3,"v":12,"order":1},{"u":3,"v":15,"order":4},{"u":4,"v":11,"order":2},{"u":4,"v":12,"order":1},{"u":5,"v":6,"order":4},{"u":6,"v":13,"order":4},{"u":7,"v":9,"order":4},{"u":7,"v":20,"order":1},{"u":8,"v":9,"order":4},{"u":13,"v":14,"order":4},{"u":14,"v":15,"order":4},{"u":14,"v":16,"order":1},{"u":16,"v":17,"order":1},{"u":17,"v":18,"order":2},{"u":17,"v":19,"order":1},{"u":19,"v":30,"order":1},{"u":19,"v":34,"order":1}]}},{"idx":7,"name":"ejm_50","formula":"C14H11Cl2N3O3","n_atoms":33,"n_heavy_atoms":22,"n_rings":2,"net_charge":0,"degree":3,"predicted_mle_sigma_kcal":0.20167825453922344,"exp_dg_kcal":-8.98,"layout_xy":[0.5001067079324333,0.43494323223346676],"structure_2d":{"atoms":[{"idx":0,"elem":"C","xy":[0.2231,0.4923]},{"idx":1,"elem":"C","xy":[0.1687,0.5042]},{"idx":2,"elem":"C","xy":[0.102,0.4474]},{"idx":3,"elem":"C","xy":[0.4438,0.592]},{"idx":4,"elem":"C","xy":[0.2894,0.5585]},{"idx":5,"elem":"C","xy":[0.4416,0.6807]},{"idx":6,"elem":"C","xy":[0.5183,0.7268]},{"idx":7,"elem":"C","xy":[0.2107,0.4204]},{"idx":8,"elem":"C","xy":[0.09,0.3772]},{"idx":9,"elem":"C","xy":[0.144,0.3637]},{"idx":10,"elem":"Cl","xy":[0.187,0.5888]},{"idx":11,"elem":"O","xy":[0.2655,0.6307]},{"idx":12,"elem":"N","xy":[0.3722,0.5383]},{"idx":13,"elem":"N","xy":[0.5924,0.6871]},{"idx":14,"elem":"C","xy":[0.598,0.6033]},{"idx":15,"elem":"C","xy":[0.5229,0.5542]},{"idx":16,"elem":"N","xy":[0.68,0.5716]},{"idx":17,"elem":"C","xy":[0.7093,0.4902]},{"idx":18,"elem":"O","xy":[0.6652,0.428]},{"idx":19,"elem":"C","xy":[0.8042,0.477]},{"idx":20,"elem":"Cl","xy":[0.2783,0.3981]},{"idx":31,"elem":"O","xy":[0.849,0.42]}],"bonds":[{"u":0,"v":1,"order":4},{"u":0,"v":4,"order":1},{"u":0,"v":7,"order":4},{"u":1,"v":2,"order":4},{"u":1,"v":10,"order":1},{"u":2,"v":8,"order":4},{"u":3,"v":5,"order":4},{"u":3,"v":12,"order":1},{"u":3,"v":15,"order":4},{"u":4,"v":11,"order":2},{"u":4,"v":12,"order":1},{"u":5,"v":6,"order":4},{"u":6,"v":13,"order":4},{"u":7,"v":9,"order":4},{"u":7,"v":20,"order":1},{"u":8,"v":9,"order":4},{"u":13,"v":14,"order":4},{"u":14,"v":15,"order":4},{"u":14,"v":16,"order":1},{"u":16,"v":17,"order":1},{"u":17,"v":18,"order":2},{"u":17,"v":19,"order":1},{"u":19,"v":31,"order":1}]}},{"idx":8,"name":"ejm_42","formula":"C15H13Cl2N3O2","n_atoms":35,"n_heavy_atoms":22,"n_rings":2,"net_charge":0,"degree":4,"predicted_mle_sigma_kcal":0.14904494220272704,"exp_dg_kcal":-9.78,"layout_xy":[0.34896755554605696,0.5535609274271798],"structure_2d":{"atoms":[{"idx":0,"elem":"C","xy":[0.2231,0.4923]},{"idx":1,"elem":"C","xy":[0.1687,0.5042]},{"idx":2,"elem":"C","xy":[0.102,0.4474]},{"idx":3,"elem":"C","xy":[0.4438,0.592]},{"idx":4,"elem":"C","xy":[0.2894,0.5585]},{"idx":5,"elem":"C","xy":[0.4416,0.6807]},{"idx":6,"elem":"C","xy":[0.5183,0.7268]},{"idx":7,"elem":"C","xy":[0.2107,0.4204]},{"idx":8,"elem":"C","xy":[0.09,0.3772]},{"idx":9,"elem":"C","xy":[0.144,0.3637]},{"idx":10,"elem":"Cl","xy":[0.187,0.5888]},{"idx":11,"elem":"O","xy":[0.2655,0.6307]},{"idx":12,"elem":"N","xy":[0.3722,0.5383]},{"idx":13,"elem":"N","xy":[0.5924,0.6871]},{"idx":14,"elem":"C","xy":[0.598,0.6033]},{"idx":15,"elem":"C","xy":[0.5229,0.5542]},{"idx":16,"elem":"N","xy":[0.6801,0.5694]},{"idx":17,"elem":"C","xy":[0.7054,0.4864]},{"idx":18,"elem":"O","xy":[0.6581,0.4251]},{"idx":19,"elem":"C","xy":[0.7991,0.4675]},{"idx":20,"elem":"Cl","xy":[0.2783,0.3981]},{"idx":31,"elem":"C","xy":[0.8401,0.3929]}],"bonds":[{"u":0,"v":1,"order":4},{"u":0,"v":4,"order":1},{"u":0,"v":7,"order":4},{"u":1,"v":2,"order":4},{"u":1,"v":10,"order":1},{"u":2,"v":8,"order":4},{"u":3,"v":5,"order":4},{"u":3,"v":12,"order":1},{"u":3,"v":15,"order":4},{"u":4,"v":11,"order":2},{"u":4,"v":12,"order":1},{"u":5,"v":6,"order":4},{"u":6,"v":13,"order":4},{"u":7,"v":9,"order":4},{"u":7,"v":20,"order":1},{"u":8,"v":9,"order":4},{"u":13,"v":14,"order":4},{"u":14,"v":15,"order":4},{"u":14,"v":16,"order":1},{"u":16,"v":17,"order":1},{"u":17,"v":18,"order":2},{"u":17,"v":19,"order":1},{"u":19,"v":31,"order":1}]}},{"idx":9,"name":"ejm_55","formula":"C14H11Cl2N3O3","n_atoms":33,"n_heavy_atoms":22,"n_rings":2,"net_charge":0,"degree":5,"predicted_mle_sigma_kcal":0.18320925729912363,"exp_dg_kcal":-9.21,"layout_xy":[0.2754036808705293,0.34248317415594176],"structure_2d":{"atoms":[{"idx":0,"elem":"C","xy":[0.2231,0.4923]},{"idx":1,"elem":"C","xy":[0.1687,0.5042]},{"idx":2,"elem":"C","xy":[0.102,0.4474]},{"idx":3,"elem":"C","xy":[0.4438,0.592]},{"idx":4,"elem":"C","xy":[0.2894,0.5585]},{"idx":5,"elem":"C","xy":[0.4416,0.6807]},{"idx":6,"elem":"C","xy":[0.5183,0.7268]},{"idx":7,"elem":"C","xy":[0.2107,0.4204]},{"idx":8,"elem":"C","xy":[0.09,0.3772]},{"idx":9,"elem":"C","xy":[0.144,0.3637]},{"idx":10,"elem":"Cl","xy":[0.187,0.5888]},{"idx":11,"elem":"O","xy":[0.2655,0.6307]},{"idx":12,"elem":"N","xy":[0.3722,0.5383]},{"idx":13,"elem":"N","xy":[0.5924,0.6871]},{"idx":14,"elem":"C","xy":[0.598,0.6033]},{"idx":15,"elem":"C","xy":[0.5229,0.5542]},{"idx":16,"elem":"N","xy":[0.6802,0.5712]},{"idx":17,"elem":"C","xy":[0.7075,0.4868]},{"idx":18,"elem":"O","xy":[0.6639,0.4217]},{"idx":19,"elem":"Cl","xy":[0.2783,0.3981]},{"idx":28,"elem":"O","xy":[0.7914,0.4859]},{"idx":29,"elem":"C","xy":[0.8371,0.4068]}],"bonds":[{"u":0,"v":1,"order":4},{"u":0,"v":4,"order":1},{"u":0,"v":7,"order":4},{"u":1,"v":2,"order":4},{"u":1,"v":10,"order":1},{"u":2,"v":8,"order":4},{"u":3,"v":5,"order":4},{"u":3,"v":12,"order":1},{"u":3,"v":15,"order":4},{"u":4,"v":11,"order":2},{"u":4,"v":12,"order":1},{"u":5,"v":6,"order":4},{"u":6,"v":13,"order":4},{"u":7,"v":9,"order":4},{"u":7,"v":19,"order":1},{"u":8,"v":9,"order":4},{"u":13,"v":14,"order":4},{"u":14,"v":15,"order":4},{"u":14,"v":16,"order":1},{"u":16,"v":17,"order":1},{"u":17,"v":18,"order":2},{"u":17,"v":28,"order":1},{"u":28,"v":29,"order":1}]}},{"idx":10,"name":"ejm_48","formula":"C18H17Cl2N3O2","n_atoms":42,"n_heavy_atoms":25,"n_rings":3,"net_charge":0,"degree":2,"predicted_mle_sigma_kcal":0.4894217972979144,"exp_dg_kcal":-9.0,"layout_xy":[0.24114764040147468,0.1],"structure_2d":{"atoms":[{"idx":0,"elem":"C","xy":[0.2231,0.4923]},{"idx":1,"elem":"C","xy":[0.1687,0.5042]},{"idx":2,"elem":"C","xy":[0.102,0.4474]},{"idx":3,"elem":"C","xy":[0.4438,0.592]},{"idx":4,"elem":"C","xy":[0.2894,0.5585]},{"idx":5,"elem":"C","xy":[0.4416,0.6807]},{"idx":6,"elem":"C","xy":[0.5183,0.7268]},{"idx":7,"elem":"C","xy":[0.2107,0.4204]},{"idx":8,"elem":"C","xy":[0.09,0.3772]},{"idx":9,"elem":"C","xy":[0.144,0.3637]},{"idx":10,"elem":"Cl","xy":[0.187,0.5888]},{"idx":11,"elem":"O","xy":[0.2655,0.6307]},{"idx":12,"elem":"N","xy":[0.3722,0.5383]},{"idx":13,"elem":"N","xy":[0.5924,0.6871]},{"idx":14,"elem":"C","xy":[0.598,0.6033]},{"idx":15,"elem":"C","xy":[0.5229,0.5542]},{"idx":16,"elem":"N","xy":[0.6811,0.5633]},{"idx":17,"elem":"C","xy":[0.703,0.4775]},{"idx":18,"elem":"O","xy":[0.6492,0.4198]},{"idx":19,"elem":"Cl","xy":[0.2783,0.3981]},{"idx":29,"elem":"C","xy":[0.8001,0.4484]},{"idx":30,"elem":"C","xy":[0.8256,0.381]},{"idx":31,"elem":"C","xy":[0.8038,0.2909]},{"idx":32,"elem":"C","xy":[0.802,0.3003]},{"idx":33,"elem":"C","xy":[0.8278,0.394]}],"bonds":[{"u":0,"v":1,"order":4},{"u":0,"v":4,"order":1},{"u":0,"v":7,"order":4},{"u":1,"v":2,"order":4},{"u":1,"v":10,"order":1},{"u":2,"v":8,"order":4},{"u":3,"v":5,"order":4},{"u":3,"v":12,"order":1},{"u":3,"v":15,"order":4},{"u":4,"v":11,"order":2},{"u":4,"v":12,"order":1},{"u":5,"v":6,"order":4},{"u":6,"v":13,"order":4},{"u":7,"v":9,"order":4},{"u":7,"v":19,"order":1},{"u":8,"v":9,"order":4},{"u":13,"v":14,"order":4},{"u":14,"v":15,"order":4},{"u":14,"v":16,"order":1},{"u":16,"v":17,"order":1},{"u":17,"v":18,"order":2},{"u":17,"v":29,"order":1},{"u":29,"v":30,"order":1},{"u":29,"v":33,"order":1},{"u":30,"v":31,"order":1},{"u":31,"v":32,"order":1},{"u":32,"v":33,"order":1}]}},{"idx":11,"name":"ejm_54","formula":"C15H14Cl2N4O2","n_atoms":37,"n_heavy_atoms":23,"n_rings":2,"net_charge":0,"degree":2,"predicted_mle_sigma_kcal":0.2682183357331151,"exp_dg_kcal":-10.53,"layout_xy":[0.1,0.17909100230562558],"structure_2d":{"atoms":[{"idx":0,"elem":"C","xy":[0.2231,0.4923]},{"idx":1,"elem":"C","xy":[0.1687,0.5042]},{"idx":2,"elem":"C","xy":[0.102,0.4474]},{"idx":3,"elem":"C","xy":[0.4438,0.592]},{"idx":4,"elem":"C","xy":[0.2894,0.5585]},{"idx":5,"elem":"C","xy":[0.4416,0.6807]},{"idx":6,"elem":"C","xy":[0.5183,0.7268]},{"idx":7,"elem":"C","xy":[0.2107,0.4204]},{"idx":8,"elem":"C","xy":[0.09,0.3772]},{"idx":9,"elem":"C","xy":[0.144,0.3637]},{"idx":10,"elem":"Cl","xy":[0.187,0.5888]},{"idx":11,"elem":"O","xy":[0.2655,0.6307]},{"idx":12,"elem":"N","xy":[0.3722,0.5383]},{"idx":13,"elem":"N","xy":[0.5924,0.6871]},{"idx":14,"elem":"C","xy":[0.598,0.6033]},{"idx":15,"elem":"C","xy":[0.5229,0.5542]},{"idx":16,"elem":"N","xy":[0.68,0.5703]},{"idx":17,"elem":"C","xy":[0.7061,0.488]},{"idx":18,"elem":"O","xy":[0.6612,0.4266]},{"idx":19,"elem":"Cl","xy":[0.2783,0.3981]},{"idx":29,"elem":"N","xy":[0.7891,0.4792]},{"idx":30,"elem":"C","xy":[0.8405,0.4014]},{"idx":33,"elem":"C","xy":[0.8216,0.3288]}],"bonds":[{"u":0,"v":1,"order":4},{"u":0,"v":4,"order":1},{"u":0,"v":7,"order":4},{"u":1,"v":2,"order":4},{"u":1,"v":10,"order":1},{"u":2,"v":8,"order":4},{"u":3,"v":5,"order":4},{"u":3,"v":12,"order":1},{"u":3,"v":15,"order":4},{"u":4,"v":11,"order":2},{"u":4,"v":12,"order":1},{"u":5,"v":6,"order":4},{"u":6,"v":13,"order":4},{"u":7,"v":9,"order":4},{"u":7,"v":19,"order":1},{"u":8,"v":9,"order":4},{"u":13,"v":14,"order":4},{"u":14,"v":15,"order":4},{"u":14,"v":16,"order":1},{"u":16,"v":17,"order":1},{"u":17,"v":18,"order":2},{"u":17,"v":29,"order":1},{"u":29,"v":30,"order":1},{"u":30,"v":33,"order":1}]}},{"idx":12,"name":"jmc_28","formula":"C17H15Cl2N3O2","n_atoms":39,"n_heavy_atoms":24,"n_rings":3,"net_charge":0,"degree":2,"predicted_mle_sigma_kcal":0.25498546420800566,"exp_dg_kcal":-10.98,"layout_xy":[0.9,0.37431077679628655],"structure_2d":{"atoms":[{"idx":0,"elem":"C","xy":[0.2231,0.4923]},{"idx":1,"elem":"C","xy":[0.1687,0.5042]},{"idx":2,"elem":"C","xy":[0.102,0.4474]},{"idx":3,"elem":"C","xy":[0.4438,0.592]},{"idx":4,"elem":"C","xy":[0.2894,0.5585]},{"idx":5,"elem":"C","xy":[0.4416,0.6807]},{"idx":6,"elem":"C","xy":[0.5183,0.7268]},{"idx":7,"elem":"C","xy":[0.2107,0.4204]},{"idx":8,"elem":"C","xy":[0.09,0.3772]},{"idx":9,"elem":"C","xy":[0.144,0.3637]},{"idx":10,"elem":"Cl","xy":[0.187,0.5888]},{"idx":11,"elem":"O","xy":[0.2655,0.6307]},{"idx":12,"elem":"N","xy":[0.3722,0.5383]},{"idx":13,"elem":"N","xy":[0.5924,0.6871]},{"idx":14,"elem":"C","xy":[0.598,0.6033]},{"idx":15,"elem":"C","xy":[0.5229,0.5542]},{"idx":16,"elem":"N","xy":[0.68,0.5679]},{"idx":17,"elem":"C","xy":[0.7044,0.4843]},{"idx":18,"elem":"O","xy":[0.6559,0.4247]},{"idx":19,"elem":"C","xy":[0.7981,0.4651]},{"idx":20,"elem":"C","xy":[0.8134,0.3798]},{"idx":21,"elem":"C","xy":[0.8514,0.3921]},{"idx":22,"elem":"Cl","xy":[0.2783,0.3981]},{"idx":35,"elem":"C","xy":[0.8198,0.3327]}],"bonds":[{"u":0,"v":1,"order":4},{"u":0,"v":4,"order":1},{"u":0,"v":7,"order":4},{"u":1,"v":2,"order":4},{"u":1,"v":10,"order":1},{"u":2,"v":8,"order":4},{"u":3,"v":5,"order":4},{"u":3,"v":12,"order":1},{"u":3,"v":15,"order":4},{"u":4,"v":11,"order":2},{"u":4,"v":12,"order":1},{"u":5,"v":6,"order":4},{"u":6,"v":13,"order":4},{"u":7,"v":9,"order":4},{"u":7,"v":22,"order":1},{"u":8,"v":9,"order":4},{"u":13,"v":14,"order":4},{"u":14,"v":15,"order":4},{"u":14,"v":16,"order":1},{"u":16,"v":17,"order":1},{"u":17,"v":18,"order":2},{"u":17,"v":19,"order":1},{"u":19,"v":20,"order":1},{"u":19,"v":21,"order":1},{"u":20,"v":21,"order":1},{"u":21,"v":35,"order":1}]}},{"idx":13,"name":"jmc_27","formula":"C16H12Cl3N3O2","n_atoms":36,"n_heavy_atoms":24,"n_rings":3,"net_charge":0,"degree":4,"predicted_mle_sigma_kcal":0.2644778912766809,"exp_dg_kcal":-11.28,"layout_xy":[0.7046678003376661,0.27730069037083327],"structure_2d":{"atoms":[{"idx":0,"elem":"C","xy":[0.2231,0.4923]},{"idx":1,"elem":"C","xy":[0.1687,0.5042]},{"idx":2,"elem":"C","xy":[0.102,0.4474]},{"idx":3,"elem":"C","xy":[0.4438,0.592]},{"idx":4,"elem":"C","xy":[0.2894,0.5585]},{"idx":5,"elem":"C","xy":[0.4416,0.6807]},{"idx":6,"elem":"C","xy":[0.5183,0.7268]},{"idx":7,"elem":"C","xy":[0.2107,0.4204]},{"idx":8,"elem":"C","xy":[0.09,0.3772]},{"idx":9,"elem":"C","xy":[0.144,0.3637]},{"idx":10,"elem":"Cl","xy":[0.187,0.5888]},{"idx":11,"elem":"O","xy":[0.2655,0.6307]},{"idx":12,"elem":"N","xy":[0.3722,0.5383]},{"idx":13,"elem":"N","xy":[0.5924,0.6871]},{"idx":14,"elem":"C","xy":[0.598,0.6033]},{"idx":15,"elem":"C","xy":[0.5229,0.5542]},{"idx":16,"elem":"N","xy":[0.6798,0.5686]},{"idx":17,"elem":"C","xy":[0.705,0.4855]},{"idx":18,"elem":"O","xy":[0.6587,0.4263]},{"idx":19,"elem":"C","xy":[0.7962,0.4664]},{"idx":20,"elem":"C","xy":[0.8091,0.3768]},{"idx":21,"elem":"C","xy":[0.8546,0.3996]},{"idx":22,"elem":"Cl","xy":[0.2783,0.3981]},{"idx":35,"elem":"Cl","xy":[0.8314,0.3426]}],"bonds":[{"u":0,"v":1,"order":4},{"u":0,"v":4,"order":1},{"u":0,"v":7,"order":4},{"u":1,"v":2,"order":4},{"u":1,"v":10,"order":1},{"u":2,"v":8,"order":4},{"u":3,"v":5,"order":4},{"u":3,"v":12,"order":1},{"u":3,"v":15,"order":4},{"u":4,"v":11,"order":2},{"u":4,"v":12,"order":1},{"u":5,"v":6,"order":4},{"u":6,"v":13,"order":4},{"u":7,"v":9,"order":4},{"u":7,"v":22,"order":1},{"u":8,"v":9,"order":4},{"u":13,"v":14,"order":4},{"u":14,"v":15,"order":4},{"u":14,"v":16,"order":1},{"u":16,"v":17,"order":1},{"u":17,"v":18,"order":2},{"u":17,"v":19,"order":1},{"u":19,"v":20,"order":1},{"u":19,"v":21,"order":1},{"u":20,"v":21,"order":1},{"u":21,"v":35,"order":1}]}},{"idx":14,"name":"jmc_30","formula":"C17H12Cl2N4O2","n_atoms":37,"n_heavy_atoms":25,"n_rings":3,"net_charge":0,"degree":2,"predicted_mle_sigma_kcal":0.29739490110865796,"exp_dg_kcal":-10.94,"layout_xy":[0.4459979533636289,0.597348749618674],"structure_2d":{"atoms":[{"idx":0,"elem":"C","xy":[0.2231,0.4923]},{"idx":1,"elem":"C","xy":[0.1687,0.5042]},{"idx":2,"elem":"C","xy":[0.102,0.4474]},{"idx":3,"elem":"C","xy":[0.4438,0.592]},{"idx":4,"elem":"C","xy":[0.2894,0.5585]},{"idx":5,"elem":"C","xy":[0.4416,0.6807]},{"idx":6,"elem":"C","xy":[0.5183,0.7268]},{"idx":7,"elem":"C","xy":[0.2107,0.4204]},{"idx":8,"elem":"C","xy":[0.09,0.3772]},{"idx":9,"elem":"C","xy":[0.144,0.3637]},{"idx":10,"elem":"Cl","xy":[0.187,0.5888]},{"idx":11,"elem":"O","xy":[0.2655,0.6307]},{"idx":12,"elem":"N","xy":[0.3722,0.5383]},{"idx":13,"elem":"N","xy":[0.5924,0.6871]},{"idx":14,"elem":"C","xy":[0.598,0.6033]},{"idx":15,"elem":"C","xy":[0.5229,0.5542]},{"idx":16,"elem":"N","xy":[0.6796,0.5692]},{"idx":17,"elem":"C","xy":[0.706,0.4866]},{"idx":18,"elem":"O","xy":[0.6621,0.427]},{"idx":19,"elem":"C","xy":[0.7956,0.4687]},{"idx":20,"elem":"C","xy":[0.8096,0.3791]},{"idx":21,"elem":"C","xy":[0.8575,0.4045]},{"idx":22,"elem":"Cl","xy":[0.2783,0.3981]},{"idx":34,"elem":"C","xy":[0.8414,0.3542]},{"idx":35,"elem":"N","xy":[0.8306,0.3138]}],"bonds":[{"u":0,"v":1,"order":4},{"u":0,"v":4,"order":1},{"u":0,"v":7,"order":4},{"u":1,"v":2,"order":4},{"u":1,"v":10,"order":1},{"u":2,"v":8,"order":4},{"u":3,"v":5,"order":4},{"u":3,"v":12,"order":1},{"u":3,"v":15,"order":4},{"u":4,"v":11,"order":2},{"u":4,"v":12,"order":1},{"u":5,"v":6,"order":4},{"u":6,"v":13,"order":4},{"u":7,"v":9,"order":4},{"u":7,"v":22,"order":1},{"u":8,"v":9,"order":4},{"u":13,"v":14,"order":4},{"u":14,"v":15,"order":4},{"u":14,"v":16,"order":1},{"u":16,"v":17,"order":1},{"u":17,"v":18,"order":2},{"u":17,"v":19,"order":1},{"u":19,"v":20,"order":1},{"u":19,"v":21,"order":1},{"u":20,"v":21,"order":1},{"u":21,"v":34,"order":1},{"u":34,"v":35,"order":3}]}},{"idx":15,"name":"ejm_46","formula":"C16H13Cl2N3O2","n_atoms":36,"n_heavy_atoms":23,"n_rings":3,"net_charge":0,"degree":4,"predicted_mle_sigma_kcal":0.2287908664434925,"exp_dg_kcal":-11.31,"layout_xy":[0.6193626551607545,0.620833393741587],"structure_2d":{"atoms":[{"idx":0,"elem":"C","xy":[0.2231,0.4923]},{"idx":1,"elem":"C","xy":[0.1687,0.5042]},{"idx":2,"elem":"C","xy":[0.102,0.4474]},{"idx":3,"elem":"C","xy":[0.4438,0.592]},{"idx":4,"elem":"C","xy":[0.2894,0.5585]},{"idx":5,"elem":"C","xy":[0.4416,0.6807]},{"idx":6,"elem":"C","xy":[0.5183,0.7268]},{"idx":7,"elem":"C","xy":[0.2107,0.4204]},{"idx":8,"elem":"C","xy":[0.09,0.3772]},{"idx":9,"elem":"C","xy":[0.144,0.3637]},{"idx":10,"elem":"Cl","xy":[0.187,0.5888]},{"idx":11,"elem":"O","xy":[0.2655,0.6307]},{"idx":12,"elem":"N","xy":[0.3722,0.5383]},{"idx":13,"elem":"N","xy":[0.5924,0.6871]},{"idx":14,"elem":"C","xy":[0.598,0.6033]},{"idx":15,"elem":"C","xy":[0.5229,0.5542]},{"idx":16,"elem":"N","xy":[0.6798,0.5684]},{"idx":17,"elem":"C","xy":[0.704,0.485]},{"idx":18,"elem":"O","xy":[0.6555,0.4248]},{"idx":19,"elem":"C","xy":[0.7986,0.4655]},{"idx":20,"elem":"C","xy":[0.8177,0.3805]},{"idx":21,"elem":"C","xy":[0.8391,0.3905]},{"idx":22,"elem":"Cl","xy":[0.2783,0.3981]}],"bonds":[{"u":0,"v":1,"order":4},{"u":0,"v":4,"order":1},{"u":0,"v":7,"order":4},{"u":1,"v":2,"order":4},{"u":1,"v":10,"order":1},{"u":2,"v":8,"order":4},{"u":3,"v":5,"order":4},{"u":3,"v":12,"order":1},{"u":3,"v":15,"order":4},{"u":4,"v":11,"order":2},{"u":4,"v":12,"order":1},{"u":5,"v":6,"order":4},{"u":6,"v":13,"order":4},{"u":7,"v":9,"order":4},{"u":7,"v":22,"order":1},{"u":8,"v":9,"order":4},{"u":13,"v":14,"order":4},{"u":14,"v":15,"order":4},{"u":14,"v":16,"order":1},{"u":16,"v":17,"order":1},{"u":17,"v":18,"order":2},{"u":17,"v":19,"order":1},{"u":19,"v":20,"order":1},{"u":19,"v":21,"order":1},{"u":20,"v":21,"order":1}]}}],"edges":[{"idx_a":0,"idx_b":12,"ligand_a":"jmc_23","ligand_b":"jmc_28","role":"mst","mapping":{"ligand_a":"jmc_23","ligand_b":"jmc_28","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22],[23,23],[24,24],[25,25],[26,26],[27,27],[28,28],[29,29],[30,30],[31,31],[32,32],[33,33],[34,34],[35,35]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22],[35,35]],"dummy_a":[],"dummy_b":[36,37,38],"n_heavy_mapped":24,"n_hydrogen_mapped":12,"n_heavy_dummy_a":0,"n_heavy_dummy_b":0,"n_element_changes":1,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.07683628700034933,"max_heavy_dist_3d":0.3406115676250611,"overlap_3d":0.9949719148216295,"search_nodes":25,"proven_optimal":true},"score":{"similarity":0.9401044724531803,"mcsr_score":1.0,"spatial_3d_score":0.9949719148216295,"chemistry_score":0.9417645335842487,"delta_net_charge":0,"total_heavy_dummies":0,"unmapped_rings":0,"predicted_sigma_kcal":0.17738859378652805,"recommended_windows":6}},{"idx_a":12,"idx_b":13,"ligand_a":"jmc_28","ligand_b":"jmc_27","role":"mst","mapping":{"ligand_a":"jmc_28","ligand_b":"jmc_27","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22],[23,23],[24,24],[25,25],[26,26],[27,27],[28,28],[29,29],[30,30],[31,31],[32,32],[33,33],[34,34],[35,35]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22],[35,35]],"dummy_a":[36,37,38],"dummy_b":[],"n_heavy_mapped":24,"n_hydrogen_mapped":12,"n_heavy_dummy_a":0,"n_heavy_dummy_b":0,"n_element_changes":1,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.09389105166805517,"max_heavy_dist_3d":0.40214809461192513,"overlap_3d":0.9925855090644372,"search_nodes":25,"proven_optimal":true},"score":{"similarity":0.9393146736389635,"mcsr_score":1.0,"spatial_3d_score":0.9925855090644372,"chemistry_score":0.9417645335842487,"delta_net_charge":0,"total_heavy_dummies":0,"unmapped_rings":0,"predicted_sigma_kcal":0.17778131150454293,"recommended_windows":6}},{"idx_a":7,"idx_b":8,"ligand_a":"ejm_50","ligand_b":"ejm_42","role":"mst","mapping":{"ligand_a":"ejm_50","ligand_b":"ejm_42","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22],[23,23],[24,24],[25,25],[26,26],[27,27],[28,28],[29,29],[30,30],[31,31],[32,32]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[31,31]],"dummy_a":[],"dummy_b":[33,34],"n_heavy_mapped":22,"n_hydrogen_mapped":11,"n_heavy_dummy_a":0,"n_heavy_dummy_b":0,"n_element_changes":1,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.10898324725304473,"max_heavy_dist_3d":0.447018724440042,"overlap_3d":0.9901438724221873,"search_nodes":23,"proven_optimal":true},"score":{"similarity":0.9385053172735054,"mcsr_score":1.0,"spatial_3d_score":0.9901438724221873,"chemistry_score":0.9417645335842487,"delta_net_charge":0,"total_heavy_dummies":0,"unmapped_rings":0,"predicted_sigma_kcal":0.17818465598226382,"recommended_windows":6}},{"idx_a":8,"idx_b":9,"ligand_a":"ejm_42","ligand_b":"ejm_55","role":"mst","mapping":{"ligand_a":"ejm_42","ligand_b":"ejm_55","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,28],[20,19],[21,20],[22,21],[23,22],[24,23],[25,24],[26,25],[27,26],[28,27],[31,29],[32,31],[33,32],[34,30]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,28],[20,19],[31,29]],"dummy_a":[29,30],"dummy_b":[],"n_heavy_mapped":22,"n_hydrogen_mapped":11,"n_heavy_dummy_a":0,"n_heavy_dummy_b":0,"n_element_changes":1,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.1965242455548656,"max_heavy_dist_3d":0.8469596271369729,"overlap_3d":0.9734042930341634,"search_nodes":23,"proven_optimal":true},"score":{"similarity":0.9329212191265904,"mcsr_score":1.0,"spatial_3d_score":0.9734042930341634,"chemistry_score":0.9417645335842487,"delta_net_charge":0,"total_heavy_dummies":0,"unmapped_rings":0,"predicted_sigma_kcal":0.18099255187220076,"recommended_windows":6}},{"idx_a":3,"idx_b":8,"ligand_a":"ejm_31","ligand_b":"ejm_42","role":"mst","mapping":{"ligand_a":"ejm_31","ligand_b":"ejm_42","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22],[23,23],[24,24],[25,25],[26,26],[27,27],[28,28],[29,29],[31,30]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20]],"dummy_a":[30],"dummy_b":[31,32,33,34],"n_heavy_mapped":21,"n_hydrogen_mapped":10,"n_heavy_dummy_a":0,"n_heavy_dummy_b":1,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.028206694578550476,"max_heavy_dist_3d":0.09729059564007167,"overlap_3d":0.9992949431351729,"search_nodes":22,"proven_optimal":true},"score":{"similarity":0.9046140802098326,"mcsr_score":0.9048374180359595,"spatial_3d_score":0.9992949431351729,"chemistry_score":1.0,"delta_net_charge":0,"total_heavy_dummies":1,"unmapped_rings":0,"predicted_sigma_kcal":0.19592185279771482,"recommended_windows":6}},{"idx_a":0,"idx_b":15,"ligand_a":"jmc_23","ligand_b":"ejm_46","role":"mst","mapping":{"ligand_a":"jmc_23","ligand_b":"ejm_46","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22],[23,23],[24,24],[25,25],[26,26],[27,27],[28,28],[29,29],[30,30],[31,31],[32,32],[33,33],[34,34]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22]],"dummy_a":[35],"dummy_b":[35],"n_heavy_mapped":23,"n_hydrogen_mapped":12,"n_heavy_dummy_a":1,"n_heavy_dummy_b":0,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.04808455415022713,"max_heavy_dist_3d":0.19345637751183228,"overlap_3d":0.9979700984510871,"search_nodes":24,"proven_optimal":true},"score":{"similarity":0.904194137651549,"mcsr_score":0.9048374180359595,"spatial_3d_score":0.9979700984510871,"chemistry_score":1.0,"delta_net_charge":0,"total_heavy_dummies":1,"unmapped_rings":0,"predicted_sigma_kcal":0.19615236087881618,"recommended_windows":6}},{"idx_a":6,"idx_b":8,"ligand_a":"ejm_43","ligand_b":"ejm_42","role":"mst","mapping":{"ligand_a":"ejm_43","ligand_b":"ejm_42","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22],[23,23],[24,24],[25,25],[26,26],[27,27],[28,28],[29,29],[30,31],[31,32],[32,33],[33,34]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[30,31]],"dummy_a":[34,35,36,37],"dummy_b":[30],"n_heavy_mapped":22,"n_hydrogen_mapped":12,"n_heavy_dummy_a":1,"n_heavy_dummy_b":0,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.24176103340432542,"max_heavy_dist_3d":0.915228676342695,"overlap_3d":0.9598612064669664,"search_nodes":23,"proven_optimal":true},"score":{"similarity":0.8919561529024489,"mcsr_score":0.9048374180359595,"spatial_3d_score":0.9598612064669664,"chemistry_score":1.0,"delta_net_charge":0,"total_heavy_dummies":1,"unmapped_rings":0,"predicted_sigma_kcal":0.20299027387931115,"recommended_windows":6}},{"idx_a":9,"idx_b":11,"ligand_a":"ejm_55","ligand_b":"ejm_54","role":"mst","mapping":{"ligand_a":"ejm_55","ligand_b":"ejm_54","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22],[23,23],[24,24],[25,25],[26,26],[27,27],[28,29],[29,30],[30,32],[31,31]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[28,29],[29,30]],"dummy_a":[32],"dummy_b":[28,33,34,35,36],"n_heavy_mapped":22,"n_hydrogen_mapped":10,"n_heavy_dummy_a":0,"n_heavy_dummy_b":1,"n_element_changes":1,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.08362713783107847,"max_heavy_dist_3d":0.2841630693809452,"overlap_3d":0.9939565964812932,"search_nodes":23,"proven_optimal":true},"score":{"similarity":0.8503377898839236,"mcsr_score":0.9048374180359595,"spatial_3d_score":0.9939565964812932,"chemistry_score":0.9417645335842487,"delta_net_charge":0,"total_heavy_dummies":1,"unmapped_rings":0,"predicted_sigma_kcal":0.22807841207079554,"recommended_windows":6}},{"idx_a":14,"idx_b":15,"ligand_a":"jmc_30","ligand_b":"ejm_46","role":"mst","mapping":{"ligand_a":"jmc_30","ligand_b":"ejm_46","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22],[23,23],[24,24],[25,25],[26,26],[27,27],[28,28],[29,29],[30,30],[31,31],[32,32],[33,33],[36,34]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22]],"dummy_a":[34,35],"dummy_b":[35],"n_heavy_mapped":23,"n_hydrogen_mapped":12,"n_heavy_dummy_a":2,"n_heavy_dummy_b":0,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.13433253676895518,"max_heavy_dist_3d":0.515725993139769,"overlap_3d":0.9852162872110024,"search_nodes":24,"proven_optimal":true},"score":{"similarity":0.8144738733716079,"mcsr_score":0.8187307530779818,"spatial_3d_score":0.9852162872110024,"chemistry_score":1.0,"delta_net_charge":0,"total_heavy_dummies":2,"unmapped_rings":0,"predicted_sigma_kcal":0.2521712571745195,"recommended_windows":6}},{"idx_a":5,"idx_b":6,"ligand_a":"ejm_44","ligand_b":"ejm_43","role":"mst","mapping":{"ligand_a":"ejm_44","ligand_b":"ejm_43","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22],[23,23],[24,24],[25,25],[26,26],[27,27],[28,28],[37,30],[38,31],[39,32],[40,33]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[37,30]],"dummy_a":[29,30,31,32,33,34,35,36],"dummy_b":[29,34,35,36,37],"n_heavy_mapped":22,"n_hydrogen_mapped":11,"n_heavy_dummy_a":2,"n_heavy_dummy_b":1,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.24522018399055903,"max_heavy_dist_3d":0.753463662030226,"overlap_3d":0.9558620703879832,"search_nodes":35,"proven_optimal":true},"score":{"similarity":0.7292055836631474,"mcsr_score":0.7408182206817179,"spatial_3d_score":0.9558620703879832,"chemistry_score":1.0,"delta_net_charge":0,"total_heavy_dummies":3,"unmapped_rings":0,"predicted_sigma_kcal":0.3201724189283844,"recommended_windows":8}},{"idx_a":3,"idx_b":4,"ligand_a":"ejm_31","ligand_b":"ejm_45","role":"mst","mapping":{"ligand_a":"ejm_31","ligand_b":"ejm_45","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22],[23,23],[24,24],[25,25],[26,26],[27,27],[28,28],[30,29],[31,30]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20]],"dummy_a":[29],"dummy_b":[31,32,33,34,35,36,37,38],"n_heavy_mapped":21,"n_hydrogen_mapped":10,"n_heavy_dummy_a":0,"n_heavy_dummy_b":3,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.06038833062927396,"max_heavy_dist_3d":0.20887194641694004,"overlap_3d":0.9968081197930514,"search_nodes":22,"proven_optimal":true},"score":{"similarity":0.6563120318676293,"mcsr_score":0.7408182206817179,"spatial_3d_score":0.9968081197930514,"chemistry_score":0.8869204367171575,"delta_net_charge":0,"total_heavy_dummies":3,"unmapped_rings":1,"predicted_sigma_kcal":0.3926668745144047,"recommended_windows":8}},{"idx_a":3,"idx_b":15,"ligand_a":"ejm_31","ligand_b":"ejm_46","role":"mst","mapping":{"ligand_a":"ejm_31","ligand_b":"ejm_46","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[20,22],[21,23],[22,24],[23,25],[24,26],[25,27],[26,28],[27,29],[28,30]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[20,22]],"dummy_a":[19,29,30,31],"dummy_b":[19,20,21,31,32,33,34,35],"n_heavy_mapped":20,"n_hydrogen_mapped":8,"n_heavy_dummy_a":1,"n_heavy_dummy_b":3,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.03538890362811515,"max_heavy_dist_3d":0.12419476639536875,"overlap_3d":0.99889276194611,"search_nodes":21,"proven_optimal":true},"score":{"similarity":0.5942900684898477,"mcsr_score":0.6703200460356393,"spatial_3d_score":0.99889276194611,"chemistry_score":0.8869204367171575,"delta_net_charge":0,"total_heavy_dummies":4,"unmapped_rings":1,"predicted_sigma_kcal":0.46713724561770964,"recommended_windows":8}},{"idx_a":1,"idx_b":3,"ligand_a":"ejm_47","ligand_b":"ejm_31","role":"mst","mapping":{"ligand_a":"ejm_47","ligand_b":"ejm_31","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,20],[20,21],[21,22],[22,23],[23,24],[24,25],[25,26],[26,27],[27,28]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,20]],"dummy_a":[28,29,30,31,32,33,34,35,36,37,38],"dummy_b":[19,29,30,31],"n_heavy_mapped":20,"n_hydrogen_mapped":8,"n_heavy_dummy_a":4,"n_heavy_dummy_b":1,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.07979547919525289,"max_heavy_dist_3d":0.30248642944767035,"overlap_3d":0.9945142819577623,"search_nodes":21,"proven_optimal":true},"score":{"similarity":0.5369097365586296,"mcsr_score":0.6065306597126334,"spatial_3d_score":0.9945142819577623,"chemistry_score":0.8869204367171575,"delta_net_charge":0,"total_heavy_dummies":5,"unmapped_rings":1,"predicted_sigma_kcal":0.5485552652652158,"recommended_windows":12}},{"idx_a":3,"idx_b":10,"ligand_a":"ejm_31","ligand_b":"ejm_48","role":"mst","mapping":{"ligand_a":"ejm_31","ligand_b":"ejm_48","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[20,19],[21,20],[22,21],[23,22],[24,23],[25,24],[26,25],[27,26],[28,27]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[20,19]],"dummy_a":[19,29,30,31],"dummy_b":[28,29,30,31,32,33,34,35,36,37,38,39,40,41],"n_heavy_mapped":20,"n_hydrogen_mapped":8,"n_heavy_dummy_a":1,"n_heavy_dummy_b":5,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.09920185482136908,"max_heavy_dist_3d":0.36811894816757273,"overlap_3d":0.9916384246316025,"search_nodes":21,"proven_optimal":true},"score":{"similarity":0.48532386146139955,"mcsr_score":0.5488116360940264,"spatial_3d_score":0.9916384246316025,"chemistry_score":0.8869204367171575,"delta_net_charge":0,"total_heavy_dummies":6,"unmapped_rings":1,"predicted_sigma_kcal":0.6337968530307888,"recommended_windows":12}},{"idx_a":2,"idx_b":3,"ligand_a":"ejm_49","ligand_b":"ejm_31","role":"mst","mapping":{"ligand_a":"ejm_49","ligand_b":"ejm_31","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,20],[20,21],[21,22],[22,23],[23,24],[24,25],[25,26],[26,27],[27,28]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,20]],"dummy_a":[28,29,30,31,32,33,34,35,36,37,38],"dummy_b":[19,29,30,31],"n_heavy_mapped":20,"n_hydrogen_mapped":8,"n_heavy_dummy_a":6,"n_heavy_dummy_b":1,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.20091722424919195,"max_heavy_dist_3d":0.7321338265645156,"overlap_3d":0.9699853929388874,"search_nodes":21,"proven_optimal":true},"score":{"similarity":0.4357589771235917,"mcsr_score":0.49658530379140947,"spatial_3d_score":0.9699853929388874,"chemistry_score":0.8869204367171575,"delta_net_charge":0,"total_heavy_dummies":7,"unmapped_rings":1,"predicted_sigma_kcal":0.7281522479638851,"recommended_windows":12}},{"idx_a":1,"idx_b":13,"ligand_a":"ejm_47","ligand_b":"jmc_27","role":"leaf_closure","mapping":{"ligand_a":"ejm_47","ligand_b":"jmc_27","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,22],[20,23],[21,24],[22,25],[23,26],[24,27],[25,28],[26,29],[27,30]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,22]],"dummy_a":[28,29,30,31,32,33,34,35,36,37,38],"dummy_b":[19,20,21,31,32,33,34,35],"n_heavy_mapped":20,"n_hydrogen_mapped":8,"n_heavy_dummy_a":4,"n_heavy_dummy_b":4,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.1050496620651393,"max_heavy_dist_3d":0.44866329245883185,"overlap_3d":0.9909491775690071,"search_nodes":21,"proven_optimal":true},"score":{"similarity":0.3523317024904254,"mcsr_score":0.44932896411722156,"spatial_3d_score":0.9909491775690071,"chemistry_score":0.7866278610665535,"delta_net_charge":0,"total_heavy_dummies":8,"unmapped_rings":2,"predicted_sigma_kcal":0.9197542613387136,"recommended_windows":12}},{"idx_a":2,"idx_b":7,"ligand_a":"ejm_49","ligand_b":"ejm_50","role":"leaf_closure","mapping":{"ligand_a":"ejm_49","ligand_b":"ejm_50","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,20],[20,21],[21,22],[22,23],[23,24],[24,25],[25,26],[26,27],[27,28]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,20]],"dummy_a":[28,29,30,31,32,33,34,35,36,37,38],"dummy_b":[19,29,30,31,32],"n_heavy_mapped":20,"n_hydrogen_mapped":8,"n_heavy_dummy_a":6,"n_heavy_dummy_b":2,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.19668828384019252,"max_heavy_dist_3d":0.6846683430683809,"overlap_3d":0.9706480987221436,"search_nodes":21,"proven_optimal":true},"score":{"similarity":0.39438529136312606,"mcsr_score":0.44932896411722156,"spatial_3d_score":0.9706480987221436,"chemistry_score":0.8869204367171575,"delta_net_charge":0,"total_heavy_dummies":8,"unmapped_rings":1,"predicted_sigma_kcal":0.8175863125340316,"recommended_windows":12}},{"idx_a":4,"idx_b":13,"ligand_a":"ejm_45","ligand_b":"jmc_27","role":"leaf_closure","mapping":{"ligand_a":"ejm_45","ligand_b":"jmc_27","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[20,22],[21,23],[22,24],[23,25],[24,26],[25,27],[26,28],[27,29],[28,30]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[20,22]],"dummy_a":[19,29,30,31,32,33,34,35,36,37,38],"dummy_b":[19,20,21,31,32,33,34,35],"n_heavy_mapped":20,"n_hydrogen_mapped":8,"n_heavy_dummy_a":4,"n_heavy_dummy_b":4,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.015693645210720714,"max_heavy_dist_3d":0.04775636083287591,"overlap_3d":0.9997812657662626,"search_nodes":183,"proven_optimal":true},"score":{"similarity":0.35342762061127475,"mcsr_score":0.44932896411722156,"spatial_3d_score":0.9997812657662626,"chemistry_score":0.7866278610665535,"delta_net_charge":0,"total_heavy_dummies":8,"unmapped_rings":2,"predicted_sigma_kcal":0.916936256161209,"recommended_windows":12}},{"idx_a":5,"idx_b":15,"ligand_a":"ejm_44","ligand_b":"ejm_46","role":"leaf_closure","mapping":{"ligand_a":"ejm_44","ligand_b":"ejm_46","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[20,22],[21,23],[22,24],[23,25],[24,26],[25,27],[26,28],[27,29],[28,30]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[20,22]],"dummy_a":[19,29,30,31,32,33,34,35,36,37,38,39,40],"dummy_b":[19,20,21,31,32,33,34,35],"n_heavy_mapped":20,"n_hydrogen_mapped":8,"n_heavy_dummy_a":4,"n_heavy_dummy_b":3,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.19581807883849708,"max_heavy_dist_3d":0.6500603433528291,"overlap_3d":0.9704985223574225,"search_nodes":21,"proven_optimal":true},"score":{"similarity":0.4358396451543616,"mcsr_score":0.49658530379140947,"spatial_3d_score":0.9704985223574225,"chemistry_score":0.8869204367171575,"delta_net_charge":0,"total_heavy_dummies":7,"unmapped_rings":1,"predicted_sigma_kcal":0.7279877984344887,"recommended_windows":12}},{"idx_a":10,"idx_b":11,"ligand_a":"ejm_48","ligand_b":"ejm_54","role":"leaf_closure","mapping":{"ligand_a":"ejm_48","ligand_b":"ejm_54","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22],[23,23],[24,24],[25,25],[26,26],[27,27]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19]],"dummy_a":[28,29,30,31,32,33,34,35,36,37,38,39,40,41],"dummy_b":[28,29,30,31,32,33,34,35,36],"n_heavy_mapped":20,"n_hydrogen_mapped":8,"n_heavy_dummy_a":5,"n_heavy_dummy_b":3,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.11465262099053758,"max_heavy_dist_3d":0.45147832727606935,"overlap_3d":0.9891228333502159,"search_nodes":21,"proven_optimal":true},"score":{"similarity":0.396996480158313,"mcsr_score":0.44932896411722156,"spatial_3d_score":0.9891228333502159,"chemistry_score":0.8869204367171575,"delta_net_charge":0,"total_heavy_dummies":8,"unmapped_rings":1,"predicted_sigma_kcal":0.8116304694167242,"recommended_windows":12}},{"idx_a":9,"idx_b":14,"ligand_a":"ejm_55","ligand_b":"jmc_30","role":"leaf_closure","mapping":{"ligand_a":"ejm_55","ligand_b":"jmc_30","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,22],[20,23],[21,24],[22,25],[23,26],[24,27],[25,28],[26,29],[27,30]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,22]],"dummy_a":[28,29,30,31,32],"dummy_b":[19,20,21,31,32,33,34,35,36],"n_heavy_mapped":20,"n_hydrogen_mapped":8,"n_heavy_dummy_a":2,"n_heavy_dummy_b":5,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.08284625821363369,"max_heavy_dist_3d":0.35698815106387105,"overlap_3d":0.9942094602956866,"search_nodes":21,"proven_optimal":true},"score":{"similarity":0.4395373513511948,"mcsr_score":0.49658530379140947,"spatial_3d_score":0.9942094602956866,"chemistry_score":0.8869204367171575,"delta_net_charge":0,"total_heavy_dummies":7,"unmapped_rings":1,"predicted_sigma_kcal":0.7204894050341369,"recommended_windows":12}},{"idx_a":7,"idx_b":13,"ligand_a":"ejm_50","ligand_b":"jmc_27","role":"a_optimal","mapping":{"ligand_a":"ejm_50","ligand_b":"jmc_27","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[20,22],[21,23],[22,24],[23,25],[24,26],[25,27],[26,28],[27,29],[28,30]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[20,22]],"dummy_a":[19,29,30,31,32],"dummy_b":[19,20,21,31,32,33,34,35],"n_heavy_mapped":20,"n_hydrogen_mapped":8,"n_heavy_dummy_a":2,"n_heavy_dummy_b":4,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.04019758699225643,"max_heavy_dist_3d":0.13385264285773457,"overlap_3d":0.9985726779191004,"search_nodes":21,"proven_optimal":true},"score":{"similarity":0.48650897978783114,"mcsr_score":0.5488116360940264,"spatial_3d_score":0.9985726779191004,"chemistry_score":0.8869204367171575,"delta_net_charge":0,"total_heavy_dummies":6,"unmapped_rings":1,"predicted_sigma_kcal":0.6316971907009569,"recommended_windows":12}},{"idx_a":2,"idx_b":9,"ligand_a":"ejm_49","ligand_b":"ejm_55","role":"a_optimal","mapping":{"ligand_a":"ejm_49","ligand_b":"ejm_55","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22],[23,23],[24,24],[25,25],[26,26],[27,27]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19]],"dummy_a":[28,29,30,31,32,33,34,35,36,37,38],"dummy_b":[28,29,30,31,32],"n_heavy_mapped":20,"n_hydrogen_mapped":8,"n_heavy_dummy_a":6,"n_heavy_dummy_b":2,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.22327338623311135,"max_heavy_dist_3d":0.8468994391307635,"overlap_3d":0.9650407925532033,"search_nodes":21,"proven_optimal":true},"score":{"similarity":0.39358638031488463,"mcsr_score":0.44932896411722156,"spatial_3d_score":0.9650407925532033,"chemistry_score":0.8869204367171575,"delta_net_charge":0,"total_heavy_dummies":8,"unmapped_rings":1,"predicted_sigma_kcal":0.819417260106805,"recommended_windows":12}},{"idx_a":1,"idx_b":9,"ligand_a":"ejm_47","ligand_b":"ejm_55","role":"a_optimal","mapping":{"ligand_a":"ejm_47","ligand_b":"ejm_55","pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19],[20,20],[21,21],[22,22],[23,23],[24,24],[25,25],[26,26],[27,27]],"heavy_pairs":[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,7],[8,8],[9,9],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17],[18,18],[19,19]],"dummy_a":[28,29,30,31,32,33,34,35,36,37,38],"dummy_b":[28,29,30,31,32],"n_heavy_mapped":20,"n_hydrogen_mapped":8,"n_heavy_dummy_a":4,"n_heavy_dummy_b":2,"n_element_changes":0,"n_hybridization_changes":0,"n_ring_breaks":0,"n_chiral_inversions":0,"heavy_rmsd_3d":0.06721683196938089,"max_heavy_dist_3d":0.24087258042375778,"overlap_3d":0.9960598470513073,"search_nodes":21,"proven_optimal":true},"score":{"similarity":0.48608013709601433,"mcsr_score":0.5488116360940264,"spatial_3d_score":0.9960598470513073,"chemistry_score":0.8869204367171575,"delta_net_charge":0,"total_heavy_dummies":6,"unmapped_rings":1,"predicted_sigma_kcal":0.6324561627074876,"recommended_windows":12}}],"cycles":[["ejm_50","ejm_49","ejm_31","ejm_42"],["ejm_42","ejm_50","ejm_49","ejm_55"],["ejm_43","ejm_44","ejm_46","ejm_31","ejm_42"],["ejm_31","ejm_47","jmc_27","ejm_45"],["ejm_47","jmc_27","ejm_45","ejm_31"],["ejm_49","ejm_31","ejm_42","ejm_50"],["ejm_48","ejm_31","ejm_42","ejm_55","ejm_54"],["ejm_49","ejm_31","ejm_42","ejm_55"],["ejm_47","ejm_31","ejm_42","ejm_55"]],"metrics":{"n_ligands":16,"n_all_pairs_evaluated":120,"n_edges":24,"n_fundamental_cycles":9,"n_bridge_edges":0,"min_degree":2,"max_degree":6,"mean_degree":3.0,"diameter":4,"mean_similarity":0.6372048151668029,"min_similarity":0.3523317024904254,"mean_heavy_dummies":4.166666666666667,"mean_heavy_rmsd_3d":0.11560812996152847,"n_charge_changing_edges":0,"n_ring_breaking_edges":0,"n_chiral_inversion_edges":0,"a_optimal_trace_var":1.3855394147329183,"rms_predicted_ligand_sigma_kcal":0.29427234566096655,"max_predicted_ligand_sigma_kcal":0.4894217972979144,"mcs_elapsed_ms":8.659167,"network_elapsed_ms":0.194833}};
+
+// Application state
+const state = {
+  selectedEdge: 0,
+  selectedNode: null,
+  selectedCycle: null,
+  zoom: 1.0,
+  panX: 0,
+  panY: 0,
+  nodePos: NET.ligands.map(l => [l.layout_xy[0] * 780 + 70, l.layout_xy[1] * 450 + 75]),
+  sortKey: 'similarity',
+  sortAsc: false,
+};
+
+const svg = document.getElementById('net-svg');
+const NS = 'http://www.w3.org/2000/svg';
+
+function switchView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelectorAll('nav .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+}
+
+function setTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('theme-light').classList.toggle('active', theme === 'light');
+  document.getElementById('theme-dark').classList.toggle('active', theme === 'dark');
+  renderGraph();
+  if (state.selectedEdge !== null) renderEdgeInspector(state.selectedEdge);
+}
+
+function simColor(s) {
+  if (s >= 0.70) return 'var(--green-bright)';
+  if (s >= 0.45) return 'var(--orange-bright)';
+  return 'var(--red-bright)';
+}
+function simPill(s) {
+  if (s >= 0.70) return 'pill pill-green';
+  if (s >= 0.45) return 'pill pill-orange';
+  return 'pill pill-red';
+}
+
+function zoomBy(factor) {
+  state.zoom = Math.max(0.45, Math.min(3.0, state.zoom * factor));
+  renderGraph();
+}
+function resetView() {
+  state.zoom = 1.0; state.panX = 0; state.panY = 0;
+  state.nodePos = NET.ligands.map(l => [l.layout_xy[0] * 780 + 70, l.layout_xy[1] * 450 + 75]);
+  renderGraph();
+}
+
+// Check if edge belongs to currently highlighted cycle
+function edgeInCycle(edge, cycleIdx) {
+  if (cycleIdx === null || !NET.cycles[cycleIdx]) return false;
+  const cyc = NET.cycles[cycleIdx];
+  for (let i = 0; i < cyc.length; i++) {
+    const a = cyc[i], b = cyc[(i + 1) % cyc.length];
+    if ((edge.ligand_a === a && edge.ligand_b === b) || (edge.ligand_a === b && edge.ligand_b === a)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function renderGraph() {
+  svg.innerHTML = '';
+  const query = (document.getElementById('node-search').value || '').trim().toLowerCase();
+  const lblMode = document.getElementById('edge-label-mode').value;
+
+  const root = document.createElementNS(NS, 'g');
+  root.setAttribute('transform', `translate(${state.panX + 460 * (1 - state.zoom)}, ${state.panY + 290 * (1 - state.zoom)}) scale(${state.zoom})`);
+  svg.appendChild(root);
+
+  const cycleNodes = state.selectedCycle !== null ? new Set(NET.cycles[state.selectedCycle]) : null;
+
+  // Draw edges
+  NET.edges.forEach((e, idx) => {
+    const p1 = state.nodePos[e.idx_a], p2 = state.nodePos[e.idx_b];
+    const isSel = state.selectedEdge === idx;
+    const inCyc = edgeInCycle(e, state.selectedCycle);
+    const incNode = state.selectedNode !== null && (e.idx_a === state.selectedNode || e.idx_b === state.selectedNode);
+    const dimmed = (cycleNodes && !inCyc) || (state.selectedNode !== null && !incNode);
+
+    const g = document.createElementNS(NS, 'g');
+    g.style.cursor = 'pointer';
+
+    // Invisible wide hit target for effortless clicking
+    const hit = document.createElementNS(NS, 'line');
+    hit.setAttribute('x1', p1[0]); hit.setAttribute('y1', p1[1]);
+    hit.setAttribute('x2', p2[0]); hit.setAttribute('y2', p2[1]);
+    hit.setAttribute('stroke', 'transparent');
+    hit.setAttribute('stroke-width', '14');
+    g.appendChild(hit);
+
+    // Selection halo
+    if (isSel) {
+      const halo = document.createElementNS(NS, 'line');
+      halo.setAttribute('x1', p1[0]); halo.setAttribute('y1', p1[1]);
+      halo.setAttribute('x2', p2[0]); halo.setAttribute('y2', p2[1]);
+      halo.setAttribute('stroke', 'var(--blue)');
+      halo.setAttribute('stroke-width', '8');
+      halo.setAttribute('stroke-opacity', '0.24');
+      halo.setAttribute('stroke-linecap', 'round');
+      g.appendChild(halo);
+    }
+
+    const line = document.createElementNS(NS, 'line');
+    line.setAttribute('x1', p1[0]); line.setAttribute('y1', p1[1]);
+    line.setAttribute('x2', p2[0]); line.setAttribute('y2', p2[1]);
+    line.setAttribute('stroke', inCyc ? 'var(--purple-bright)' : (isSel ? 'var(--blue)' : simColor(e.score.similarity)));
+    line.setAttribute('stroke-width', isSel || inCyc ? '3.4' : (1.7 + 2.0 * e.score.similarity).toFixed(2));
+    line.setAttribute('stroke-opacity', dimmed ? '0.16' : '0.88');
+    line.setAttribute('stroke-linecap', 'round');
+    if (inCyc) {
+      line.setAttribute('class', 'cycle-edge-anim');
+    } else if (e.role !== 'mst' && e.role !== 'radial_spoke') {
+      line.setAttribute('stroke-dasharray', '5 4');
+    }
+    g.appendChild(line);
+
+    if (lblMode !== 'none' && !dimmed) {
+      const mx = (p1[0] + p2[0]) / 2, my = (p1[1] + p2[1]) / 2;
+      const txt = lblMode === 'sim' ? e.score.similarity.toFixed(2)
+        : lblMode === 'dum' ? `${e.score.total_heavy_dummies}d`
+        : lblMode === 'sig' ? `σ${e.score.predicted_sigma_kcal.toFixed(2)}`
+        : `${e.score.recommended_windows}w`;
+
+      const pillBg = document.createElementNS(NS, 'rect');
+      const w = txt.length * 6.2 + 10;
+      pillBg.setAttribute('x', mx - w / 2); pillBg.setAttribute('y', my - 9);
+      pillBg.setAttribute('width', w); pillBg.setAttribute('height', 16);
+      pillBg.setAttribute('rx', 8);
+      pillBg.setAttribute('fill', 'var(--surface)');
+      pillBg.setAttribute('stroke', isSel ? 'var(--blue)' : 'var(--border)');
+      pillBg.setAttribute('stroke-width', '1');
+      g.appendChild(pillBg);
+
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', mx); t.setAttribute('y', my + 2.5);
+      t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('fill', isSel ? 'var(--blue)' : 'var(--text-2)');
+      t.setAttribute('font-size', '9.5');
+      t.setAttribute('font-weight', '600');
+      t.textContent = txt;
+      g.appendChild(t);
+    }
+
+    g.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      state.selectedEdge = idx;
+      state.selectedNode = null;
+      renderGraph();
+      renderEdgeInspector(idx);
+      syncPipelineSelect(idx);
+    });
+    root.appendChild(g);
+  });
+
+  // Draw ligand nodes
+  NET.ligands.forEach((l, i) => {
+    const [x, y] = state.nodePos[i];
+    const matchesSearch = query && l.name.toLowerCase().includes(query);
+    const inCyc = cycleNodes ? cycleNodes.has(l.name) : false;
+    const isSelNode = state.selectedNode === i;
+    const selEdge = state.selectedEdge !== null ? NET.edges[state.selectedEdge] : null;
+    const onSelEdge = selEdge && (selEdge.idx_a === i || selEdge.idx_b === i);
+    const dimmed = (cycleNodes && !inCyc) || (query && !matchesSearch);
+
+    const r = Math.min(26, 17 + l.degree * 1.15);
+    const g = document.createElementNS(NS, 'g');
+    g.style.cursor = 'grab';
+    g.setAttribute('opacity', dimmed ? '0.26' : '1');
+
+    if (onSelEdge || isSelNode || matchesSearch || inCyc) {
+      const ring = document.createElementNS(NS, 'circle');
+      ring.setAttribute('cx', x); ring.setAttribute('cy', y); ring.setAttribute('r', r + 5);
+      ring.setAttribute('fill', inCyc ? 'var(--purple-soft)' : 'var(--blue-soft)');
+      g.appendChild(ring);
+    }
+
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', r);
+    c.setAttribute('fill', 'var(--node-fill)');
+    c.setAttribute('stroke', inCyc ? 'var(--purple-bright)' : (onSelEdge || isSelNode || matchesSearch ? 'var(--blue)' : 'var(--border-strong)'));
+    c.setAttribute('stroke-width', onSelEdge || isSelNode || inCyc ? '2.4' : '1.5');
+    c.style.filter = 'drop-shadow(0 2px 5px rgba(0,0,0,0.08))';
+    g.appendChild(c);
+
+    const lbl = document.createElementNS(NS, 'text');
+    lbl.setAttribute('x', x); lbl.setAttribute('y', y + 3.5);
+    lbl.setAttribute('text-anchor', 'middle');
+    lbl.setAttribute('fill', 'var(--text)');
+    lbl.setAttribute('font-size', l.name.length > 7 ? '9.5' : '10.8');
+    lbl.setAttribute('font-weight', '650');
+    lbl.textContent = l.name;
+    g.appendChild(lbl);
+
+    // Node dragging
+    g.addEventListener('mousedown', (ev) => {
+      ev.stopPropagation();
+      const startX = ev.clientX, startY = ev.clientY;
+      const orig = [...state.nodePos[i]];
+      let dragged = false;
+      const onMove = (me) => {
+        const dx = (me.clientX - startX) / state.zoom;
+        const dy = (me.clientY - startY) / state.zoom;
+        if (Math.hypot(dx, dy) > 3) dragged = true;
+        state.nodePos[i] = [orig[0] + dx, orig[1] + dy];
+        renderGraph();
+      };
+      const onUp = () => {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        if (!dragged) {
+          state.selectedNode = state.selectedNode === i ? null : i;
+          renderGraph();
+          if (state.selectedNode !== null) renderNodeInspector(i);
+          else if (state.selectedEdge !== null) renderEdgeInspector(state.selectedEdge);
+        }
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    });
+
+    root.appendChild(g);
+  });
+}
+
+// Pan & scroll zoom on SVG stage
+svg.addEventListener('mousedown', (ev) => {
+  if (ev.target !== svg) return;
+  svg.classList.add('panning');
+  const sx = ev.clientX, sy = ev.clientY;
+  const ox = state.panX, oy = state.panY;
+  const onMove = (me) => {
+    state.panX = ox + (me.clientX - sx);
+    state.panY = oy + (me.clientY - sy);
+    renderGraph();
+  };
+  const onUp = () => {
+    svg.classList.remove('panning');
+    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('mouseup', onUp);
+  };
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+});
+svg.addEventListener('wheel', (ev) => {
+  ev.preventDefault();
+  zoomBy(ev.deltaY < 0 ? 1.10 : 0.90);
+}, { passive: false });
+
+// Side-by-side 2D PCA molecular diff SVG renderer
+function buildMolDiffSvg(lig, mappedSet, partnerMap, transmutedSet, side) {
+  const st = lig.structure_2d;
+  if (!st || !st.atoms.length) return '<div style="padding:20px;color:var(--muted);font-size:0.75rem;">No 2D preview</div>';
+  const posByIdx = new Map();
+  const elemByIdx = new Map();
+  const W = 220, H = 175;
+  st.atoms.forEach(a => {
+    posByIdx.set(a.idx, [a.xy[0] * (W - 24) + 12, a.xy[1] * (H - 20) + 10]);
+    elemByIdx.set(a.idx, a.elem);
+  });
+
+  const dummyColor = side === 'A' ? 'var(--red-bright)' : 'var(--orange-bright)';
+  let parts = [];
+
+  // Bonds first
+  st.bonds.forEach(b => {
+    const p1 = posByIdx.get(b.u), p2 = posByIdx.get(b.v);
+    if (!p1 || !p2) return;
+    const bothCore = mappedSet.has(b.u) && mappedSet.has(b.v);
+    const col = bothCore ? 'var(--green-bright)' : dummyColor;
+    const sw = bothCore ? (b.order === 2 ? 3.2 : 2.5) : 2.0;
+    const op = bothCore ? '0.92' : '0.82';
+    const dash = b.order === 4 ? '4 2.5' : (!bothCore ? '3 2' : '');
+    parts.push(`<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="${col}" stroke-width="${sw}" stroke-opacity="${op}" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''} />`);
+  });
+
+  // Heavy atoms
+  st.atoms.forEach(a => {
+    const [x, y] = posByIdx.get(a.idx);
+    const isCore = mappedSet.has(a.idx);
+    const isTrans = transmutedSet.has(a.idx);
+    const fill = isTrans ? 'var(--blue)' : (isCore ? 'var(--green)' : dummyColor);
+    const r = a.elem === 'C' ? (isCore ? 3.6 : 4.2) : 6.6;
+    const partner = partnerMap.get(a.idx);
+    const tip = isCore
+      ? `${a.elem}${a.idx + 1} (mapped &harr; atom #${partner + 1}${isTrans ? ', element swap' : ''})`
+      : `${a.elem}${a.idx + 1} (${side === 'A' ? 'vanishing dummy' : 'appearing dummy'})`;
+
+    if (isTrans) {
+      parts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9.5" fill="var(--blue-soft)" />`);
+    }
+    parts.push(`<g><title>${tip}</title><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="var(--surface)" stroke-width="1.2" />`);
+    if (a.elem !== 'C') {
+      parts.push(`<text x="${x.toFixed(1)}" y="${(y + 2.6).toFixed(1)}" text-anchor="middle" fill="#fff" font-size="7.2" font-weight="700">${a.elem}</text>`);
+    }
+    parts.push('</g>');
+  });
+
+  return `<svg class="mol-svg" viewBox="0 0 ${W} ${H}">${parts.join('')}</svg>`;
+}
+
+function renderEdgeInspector(idx) {
+  const e = NET.edges[idx];
+  const m = e.mapping;
+  const s = e.score;
+  const ligA = NET.ligands[e.idx_a];
+  const ligB = NET.ligands[e.idx_b];
+
+  document.getElementById('insp-title').innerHTML = `${e.ligand_a} &rarr; ${e.ligand_b}`;
+  document.getElementById('insp-badges').innerHTML = `
+    <span class="${simPill(s.similarity)} num">S = ${s.similarity.toFixed(3)}</span>
+    <span class="pill pill-blue">${e.role}</span>
+  `;
+
+  const mappedA = new Set(), mappedB = new Set();
+  const mapA2B = new Map(), mapB2A = new Map();
+  const elemA = new Map(ligA.structure_2d.atoms.map(a => [a.idx, a.elem]));
+  const elemB = new Map(ligB.structure_2d.atoms.map(a => [a.idx, a.elem]));
+  const transA = new Set(), transB = new Set();
+
+  m.heavy_pairs.forEach(([a, b]) => {
+    mappedA.add(a); mappedB.add(b);
+    mapA2B.set(a, b); mapB2A.set(b, a);
+    if (elemA.get(a) !== elemB.get(b)) { transA.add(a); transB.add(b); }
+  });
+
+  const svgA = buildMolDiffSvg(ligA, mappedA, mapA2B, transA, 'A');
+  const svgB = buildMolDiffSvg(ligB, mappedB, mapB2A, transB, 'B');
+  const pmxPreview = m.pairs.slice(0, 14).map(p => `${p[0] + 1} ${p[1] + 1}`).join('\n')
+    + (m.pairs.length > 14 ? `\n… (+${m.pairs.length - 14} more mapped atoms)` : '');
+
+  document.getElementById('inspector-body').innerHTML = `
+    <div class="mol-diff-grid">
+      <div class="mol-box">
+        <div class="mol-box-head">
+          <span>${e.ligand_a}</span>
+          <span style="color:var(--red);font-size:0.70rem;">&minus;${m.n_heavy_dummy_a} dummy</span>
+        </div>
+        ${svgA}
+      </div>
+      <div class="mol-box">
+        <div class="mol-box-head">
+          <span>${e.ligand_b}</span>
+          <span style="color:var(--orange);font-size:0.70rem;">+${m.n_heavy_dummy_b} dummy</span>
+        </div>
+        ${svgB}
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:0.72rem;color:var(--muted);margin-bottom:12px;">
+      <span><i class="dot" style="background:var(--green-bright)"></i>MCS Core (${m.n_heavy_mapped})</span>
+      <span><i class="dot" style="background:var(--blue)"></i>Element Swap (${m.n_element_changes})</span>
+      <span><i class="dot" style="background:var(--red-bright)"></i>Vanishing A</span>
+      <span><i class="dot" style="background:var(--orange-bright)"></i>Appearing B</span>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-cell"><div class="k">Predicted Edge &sigma;</div><div class="v num">${s.predicted_sigma_kcal.toFixed(3)} kcal/mol</div></div>
+      <div class="stat-cell"><div class="k">Recommended &lambda;-Windows</div><div class="v num">${s.recommended_windows} windows</div></div>
+      <div class="stat-cell"><div class="k">Mapped Atoms</div><div class="v num">${m.n_heavy_mapped} heavy + ${m.n_hydrogen_mapped} H</div></div>
+      <div class="stat-cell"><div class="k">3D Core RMSD</div><div class="v num">${m.heavy_rmsd_3d.toFixed(3)} &Aring; <span style="font-weight:400;color:var(--muted);">(max ${m.max_heavy_dist_3d.toFixed(2)})</span></div></div>
+      <div class="stat-cell"><div class="k">Safety Checks</div><div class="v num" style="color:var(--green);">${m.n_ring_breaks} ring breaks &middot; ${m.n_chiral_inversions} flips</div></div>
+      <div class="stat-cell"><div class="k">McSplit Search</div><div class="v num">${m.search_nodes} nodes (${m.proven_optimal ? 'exact' : 'capped'})</div></div>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      <button class="btn btn-primary btn-sm" onclick="switchView('rustfep');syncPipelineSelect(${idx});">Feed Edge to RustFEP &rarr;</button>
+      <button class="btn btn-sm" onclick="downloadPmxPairs(${idx})">Download pairs1.dat</button>
+    </div>
+
+    <div style="font-size:0.74rem;font-weight:600;color:var(--muted);margin-bottom:6px;">PMX 1-based <span class="mono">pairs1.dat</span> (${m.pairs.length} pairs)</div>
+    <div class="code-block mono" style="padding:10px 12px;font-size:0.74rem;">${pmxPreview}</div>
+  `;
+}
+
+function renderNodeInspector(nodeIdx) {
+  const l = NET.ligands[nodeIdx];
+  const inc = NET.edges.map((e, idx) => ({ e, idx })).filter(x => x.e.idx_a === nodeIdx || x.e.idx_b === nodeIdx);
+  document.getElementById('insp-title').textContent = `Ligand: ${l.name}`;
+  document.getElementById('insp-badges').innerHTML = `
+    <span class="pill pill-blue">${l.formula}</span>
+    <span class="pill pill-green">deg ${l.degree}</span>
+  `;
+
+  const allCore = new Set(l.structure_2d.atoms.map(a => a.idx));
+  const selfSvg = buildMolDiffSvg(l, allCore, new Map(), new Set(), 'A');
+
+  document.getElementById('inspector-body').innerHTML = `
+    <div class="mol-box" style="margin-bottom:14px;">
+      <div class="mol-box-head"><span>${l.name} (3D Principal Plane Projection)</span><span style="color:var(--muted);">Q = ${l.net_charge >= 0 ? '+' : ''}${l.net_charge}</span></div>
+      ${selfSvg}
+    </div>
+    <div class="stat-grid">
+      <div class="stat-cell"><div class="k">Predicted MLE &sigma;</div><div class="v num">${l.predicted_mle_sigma_kcal.toFixed(3)} kcal/mol</div></div>
+      <div class="stat-cell"><div class="k">Atoms / Heavy / Rings</div><div class="v num">${l.n_atoms} / ${l.n_heavy_atoms} / ${l.n_rings}</div></div>
+      <div class="stat-cell"><div class="k">Network Degree</div><div class="v num">${l.degree} incident edges</div></div>
+      <div class="stat-cell"><div class="k">Experimental &Delta;G</div><div class="v num">${l.exp_dg_kcal !== null ? l.exp_dg_kcal.toFixed(2) + ' kcal/mol' : '—'}</div></div>
+    </div>
+    <div style="font-size:0.76rem;font-weight:650;color:var(--muted);margin-bottom:8px;">Incident Perturbation Edges (click to inspect)</div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      ${inc.map(({ e, idx }) => `
+        <button class="btn" style="justify-content:space-between;border-radius:11px;" onclick="state.selectedEdge=${idx};state.selectedNode=null;renderGraph();renderEdgeInspector(${idx});syncPipelineSelect(${idx});">
+          <span>${e.ligand_a} &rarr; ${e.ligand_b}</span>
+          <span class="${simPill(e.score.similarity)} num">S = ${e.score.similarity.toFixed(2)}</span>
+        </button>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderCycles() {
+  const strip = document.getElementById('cycle-strip');
+  const grid = document.getElementById('cycles-grid');
+  if (!NET.cycles.length) {
+    strip.innerHTML = '<span style="font-size:0.74rem;color:var(--muted);">Spanning tree (no closed cycles)</span>';
+    grid.innerHTML = '<span style="font-size:0.84rem;color:var(--muted);">No closed cycles in this network.</span>';
+    return;
+  }
+
+  const clearBtn = `<button class="cycle-pill ${state.selectedCycle === null ? 'active' : ''}" onclick="selectCycle(null)">All Edges</button>`;
+  const pills = NET.cycles.map((c, i) =>
+    `<button class="cycle-pill ${state.selectedCycle === i ? 'active' : ''}" onclick="selectCycle(${i})">Cycle ${i + 1} (${c.length})</button>`
+  ).join('');
+  strip.innerHTML = clearBtn + pills;
+
+  grid.innerHTML = NET.cycles.map((c, i) => `
+    <button class="cycle-pill ${state.selectedCycle === i ? 'active' : ''}" style="padding:7px 13px;font-size:0.78rem;" onclick="selectCycle(${i});switchView('network');">
+      <strong>C${i + 1} (${c.length}):</strong> ${c.join(' &rarr; ')} &rarr; ${c[0]}
+    </button>
+  `).join('');
+}
+
+function selectCycle(idx) {
+  state.selectedCycle = state.selectedCycle === idx ? null : idx;
+  renderCycles();
+  renderGraph();
+}
+
+function sortEdges(key) {
+  if (state.sortKey === key) state.sortAsc = !state.sortAsc;
+  else { state.sortKey = key; state.sortAsc = key === 'ligand_a' || key === 'ligand_b' || key === 'role'; }
+  renderTable();
+}
+
+function renderTable() {
+  const filter = (document.getElementById('table-filter').value || '').trim().toLowerCase();
+  const rows = NET.edges.map((e, idx) => ({ e, idx })).filter(({ e }) =>
+    !filter || e.ligand_a.toLowerCase().includes(filter) || e.ligand_b.toLowerCase().includes(filter) || e.role.toLowerCase().includes(filter)
+  );
+  const valOf = (e, k) => ({
+    ligand_a: e.ligand_a, ligand_b: e.ligand_b, role: e.role,
+    similarity: e.score.similarity, sigma: e.score.predicted_sigma_kcal,
+    core: e.mapping.n_heavy_mapped, dummies: e.score.total_heavy_dummies,
+    rmsd: e.mapping.heavy_rmsd_3d, windows: e.score.recommended_windows,
+  })[k];
+  rows.sort((a, b) => {
+    const va = valOf(a.e, state.sortKey), vb = valOf(b.e, state.sortKey);
+    const cmp = typeof va === 'string' ? va.localeCompare(vb) : va - vb;
+    return state.sortAsc ? cmp : -cmp;
+  });
+
+  document.getElementById('edge-tbody').innerHTML = rows.map(({ e, idx }) => `
+    <tr class="edge-row" onclick="state.selectedEdge=${idx};state.selectedNode=null;switchView('network');renderGraph();renderEdgeInspector(${idx});syncPipelineSelect(${idx});">
+      <td><strong>${e.ligand_a}</strong></td>
+      <td><strong>${e.ligand_b}</strong></td>
+      <td><span class="pill pill-blue">${e.role}</span></td>
+      <td><span class="${simPill(e.score.similarity)} num">${e.score.similarity.toFixed(3)}</span></td>
+      <td class="num">${e.score.predicted_sigma_kcal.toFixed(3)}</td>
+      <td class="num">${e.mapping.n_heavy_mapped} (+${e.mapping.n_hydrogen_mapped} H)</td>
+      <td class="num">${e.score.total_heavy_dummies} (${e.mapping.n_heavy_dummy_a}+${e.mapping.n_heavy_dummy_b})</td>
+      <td class="num">${e.mapping.heavy_rmsd_3d.toFixed(3)}</td>
+      <td class="num">${e.score.recommended_windows}</td>
+    </tr>
+  `).join('');
+}
+
+// Interactive "Feed into RustFEP" Pipeline Panel
+function initPipeline() {
+  const sel = document.getElementById('rustfep-edge-select');
+  sel.innerHTML = NET.edges.map((e, i) =>
+    `<option value="${i}">${e.ligand_a} &rarr; ${e.ligand_b} (S=${e.score.similarity.toFixed(2)}, ${e.score.recommended_windows} win)</option>`
+  ).join('');
+  renderPipelineForEdge(0);
+}
+
+function syncPipelineSelect(idx) {
+  document.getElementById('rustfep-edge-select').value = String(idx);
+  renderPipelineForEdge(idx);
+}
+function selectEdgeFromPipeline(val) {
+  const idx = parseInt(val, 10) || 0;
+  state.selectedEdge = idx;
+  renderPipelineForEdge(idx);
+  renderEdgeInspector(idx);
+  renderGraph();
+}
+
+function renderPipelineForEdge(idx) {
+  const e = NET.edges[idx] || NET.edges[0];
+  if (!e) return;
+  const edgeDir = `${e.ligand_a}__${e.ligand_b}`;
+  const steps = [
+    {
+      n: 1,
+      title: 'Generate Campaign & PMX Maps',
+      desc: 'Run RustAtomMap once on your aligned SDF/MOL2 series to generate all N(N-1)/2 3D-MCS maps and the A-optimal graph.',
+      cmd: `rustatommap network ligands.sdf \\\n  --strategy a-optimal --redundancy 1.5 \\\n  --out-dir campaign --html campaign/report.html`
+    },
+    {
+      n: 2,
+      title: 'Build Hybrid Topology (No Slow pmx atomMapping)',
+      desc: `Feed RustAtomMap's 1-based pairs1.dat for ${e.ligand_a} → ${e.ligand_b} directly into pmx ligandHybrid.`,
+      cmd: `pmx ligandHybrid \\\n  -i1 ${e.ligand_a}.pdb -i2 ${e.ligand_b}.pdb \\\n  -itp1 ${e.ligand_a}.itp -itp2 ${e.ligand_b}.itp \\\n  -pairs campaign/pmx_mappings/${edgeDir}/pairs1.dat \\\n  -oA mergedA.pdb -oB mergedB.pdb -oitp merged.itp`
+    },
+    {
+      n: 3,
+      title: 'Split ITP & Launch Closed-Loop RustFEP',
+      desc: `Eliminate charged-dummy blowups with rustfep split-itp, then launch adaptive GROMACS FEP (${e.score.recommended_windows} recommended λ-windows).`,
+      cmd: `rustfep split-itp merged.itp --out-dir edges/${edgeDir}/legs\nrustfep run \\\n  --top edges/${edgeDir}/topol.top --gro edges/${edgeDir}/start.gro \\\n  --workdir edges/${edgeDir}/fep_run --mode adaptive \\\n  --pilot-windows ${e.score.recommended_windows} --target-overlap 0.15 --target-sigma 0.20`
+    },
+    {
+      n: 4,
+      title: 'Global Weighted MLE & Cycle Closure',
+      desc: 'Populate ddg_kcal & sigma_kcal from rustfep analyze into rustfep_edges.json and solve all thermodynamic cycles.',
+      cmd: `rustfep network campaign/rustfep_edges.json \\\n  --cycle-threshold 1.0 \\\n  --json campaign/mle_results.json`
+    },
+  ];
+
+  window._pipelineCmds = steps.map(s => s.cmd);
+  document.getElementById('rustfep-stepper').innerHTML = steps.map((st, si) => `
+    <div class="step-card">
+      <div class="step-title"><span class="step-num">${st.n}</span>${st.title}</div>
+      <div class="step-desc">${st.desc}</div>
+      <div class="code-block mono" style="padding-top:34px;">
+        <button class="copy-btn" onclick="copyText(this, window._pipelineCmds[${si}])">Copy</button>
+        <pre style="margin:0;white-space:pre-wrap;">${st.cmd}</pre>
+      </div>
+    </div>
+  `).join('');
+
+  const stubs = NET.edges.slice(0, 6).map(ed => ({
+    ligand_a: ed.ligand_a,
+    ligand_b: ed.ligand_b,
+    ddg_kcal: 0.0,
+    sigma_kcal: Number(ed.score.predicted_sigma_kcal.toFixed(4)),
+  }));
+  const jsonText = JSON.stringify(stubs, null, 2) + (NET.edges.length > 6 ? `\n// … +${NET.edges.length - 6} additional PerturbationEdge entries` : '');
+  document.getElementById('rustfep-json-preview').innerHTML = `
+    <button class="copy-btn" onclick="copyRustFepJson(this)">Copy Full JSON</button>
+    <pre style="margin:0;">${jsonText}</pre>
+  `;
+}
+
+function copyText(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = 'Copied ✓';
+    setTimeout(() => btn.textContent = orig, 1400);
+  });
+}
+function copyRustFepJson(btn) {
+  const stubs = NET.edges.map(ed => ({
+    ligand_a: ed.ligand_a, ligand_b: ed.ligand_b, ddg_kcal: 0.0,
+    sigma_kcal: Number(ed.score.predicted_sigma_kcal.toFixed(4)),
+  }));
+  copyText(btn, JSON.stringify(stubs, null, 2));
+}
+
+function triggerDownload(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 500);
+}
+
+function downloadRustFepEdgesJson() {
+  const stubs = NET.edges.map(ed => ({
+    ligand_a: ed.ligand_a, ligand_b: ed.ligand_b, ddg_kcal: 0.0,
+    sigma_kcal: Number(ed.score.predicted_sigma_kcal.toFixed(4)),
+  }));
+  triggerDownload('rustfep_edges.json', JSON.stringify(stubs, null, 2), 'application/json');
+}
+
+function downloadRustFepEdgesCsv() {
+  const hdr = 'ligand_a,ligand_b,ddg_kcal,sigma_kcal,similarity,heavy_mapped,heavy_dummies,heavy_rmsd_3d,recommended_windows,role\n';
+  const body = NET.edges.map(e =>
+    `${e.ligand_a},${e.ligand_b},0.0000,${e.score.predicted_sigma_kcal.toFixed(4)},${e.score.similarity.toFixed(4)},${e.mapping.n_heavy_mapped},${e.score.total_heavy_dummies},${e.mapping.heavy_rmsd_3d.toFixed(4)},${e.score.recommended_windows},${e.role}`
+  ).join('\n');
+  triggerDownload('rustfep_edges.csv', hdr + body + '\n', 'text/csv');
+}
+
+function downloadPmxPairs(idx) {
+  const e = NET.edges[idx];
+  const txt = e.mapping.pairs.map(p => `${p[0] + 1} ${p[1] + 1}`).join('\n') + '\n';
+  triggerDownload(`${e.ligand_a}__${e.ligand_b}_pairs1.dat`, txt, 'text/plain');
+}
+
+function downloadDot() {
+  let lines = ['graph RBFE_Perturbation_Network {', '  layout=neato;', '  overlap=false;'];
+  NET.edges.forEach(e => lines.push(`  "${e.ligand_a}" -- "${e.ligand_b}" [label="S=${e.score.similarity.toFixed(2)}"];`));
+  lines.push('}');
+  triggerDownload('network.dot', lines.join('\n') + '\n', 'text/vnd.graphviz');
+}
+
+// Initialize
+renderCycles();
+renderGraph();
+renderTable();
+initPipeline();
+if (NET.edges.length > 0) renderEdgeInspector(0);
+</script>
+</body>
+</html>

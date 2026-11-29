@@ -1,0 +1,19 @@
+[package]
+name = "rustatommap-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "CLI for RustAtomMap: fast 3D-aware MCS atom mapper & RBFE perturbation graph builder for RustFEP"
+
+[[bin]]
+name = "rustatommap"
+path = "src/main.rs"
+
+[dependencies]
+rustatommap-core.workspace = true
+clap.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rayon.workspace = true
